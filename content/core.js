@@ -551,4 +551,115 @@
     return null;
   };
 
+  // While the extension popup is open the page has no focus, and Chrome then sends it no focus events at all.
+  // Many boxes only accept a value after one, so send them ourselves.
+  FF.focus = (el) => {
+    try { el.focus({ preventScroll: true }); } catch (_) {}
+    if (document.hasFocus()) return;
+    el.dispatchEvent(new FocusEvent('focus'));
+    el.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+  };
+  FF.blur = (el) => {
+    el.blur();
+    if (document.hasFocus()) return;
+    el.dispatchEvent(new FocusEvent('blur'));
+    el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+  };
+
+  // The whole dropdown around a search input (the input itself is often a few pixels wide).
+  FF.selectBox = (el) => {
+    let box = null;
+    for (let n = el.parentElement, i = 0; n && i < 7; n = n.parentElement, i++) if (/select/i.test(typeof n.className === 'string' ? n.className : '')) box = n;
+    return box && box.querySelectorAll('input:not([type=hidden])').length === 1 ? box : null;
+  };
+
+  // ---- setting values like a real user would ----
+  FF.setValue = (el, v) => {
+    FF.focus(el);
+    const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype
+      : el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
+    setter.call(el, v);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    FF.blur(el);
+  };
+
+  FF.typeValue = (el, v) => {
+    FF.focus(el);
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    setter.call(el, v);
+    el.dispatchEvent(new InputEvent('input', { bubbles: true, data: v, inputType: 'insertText' }));
+  };
+
+  FF.key = (el, key) => {
+    const code = key === 'Enter' ? 13 : key === 'Escape' ? 27 : key === 'ArrowDown' ? 40 : 0;
+    for (const t of ['keydown', 'keypress', 'keyup']) {
+      el.dispatchEvent(new KeyboardEvent(t, { key, code: key, keyCode: code, which: code, bubbles: true, cancelable: true }));
+    }
+  };
+
+  FF.realClick = (el) => {
+    const o = { bubbles: true, cancelable: true, view: window };
+    el.dispatchEvent(new PointerEvent('pointerdown', o));
+    el.dispatchEvent(new MouseEvent('mousedown', o));
+    el.dispatchEvent(new PointerEvent('pointerup', o));
+    el.dispatchEvent(new MouseEvent('mouseup', o));
+    el.dispatchEvent(new MouseEvent('click', o));
+  };
+
+  // A list that is fading out is closed, even if it is still on screen.
+  const CLOSING = '[class*="slide-up-leave"], [class*="slide-down-leave"], [class*="zoom-big-leave"], [class*="fade-leave"], [class*="dropdown-hidden"]';
+  FF.visibleOptions = () =>
+    [...document.querySelectorAll('[role="option"], [data-automation-id="promptOption"], [data-automation-id="menuItem"], [class*="select-item-option"], [class*="select-option"], [class*="select__list__item"], [class*="dropdown-menu-item"], [class*="tree__node__label"], [class*="tree-node-content-wrapper"]')]
+      .filter((o) => { const r = o.getBoundingClientRect(); return r.width > 2 && r.height > 2 && o.textContent.trim() && !o.querySelector('input:not([type=checkbox]):not([type=radio]), select'); })
+      // Not the chips of values already chosen ("India (+91)"), and only the innermost element: that is the one that takes clicks.
+      .filter((o, i, all) => FF.isVisible(o) && !isOurs(o) && !o.closest(CLOSING) && !o.closest('[data-automation-id="selectedItem"], [data-automation-id="selectedItemList"]') &&
+        !all.some((x) => x !== o && o.contains(x)));
+
+  // ---- highlighting ----
+  function ensureStyle() {
+    if (document.getElementById('ff-style')) return;
+    const s = document.createElement('style');
+    s.id = 'ff-style';
+    s.textContent = `
+      [data-ff="ok"]{outline:2px solid #16a34a !important;outline-offset:1px !important;background-color:rgba(22,163,74,.06) !important}
+      [data-ff="check"]{outline:2px solid #eab308 !important;outline-offset:1px !important;background-color:rgba(234,179,8,.10) !important}
+      [data-ff="miss"]{outline:2px solid #dc2626 !important;outline-offset:1px !important;background-color:rgba(220,38,38,.06) !important}
+      #ff-toast{position:fixed;right:16px;bottom:16px;z-index:2147483647;background:#111827;color:#fff;font:13px/1.4 system-ui,sans-serif;
+        padding:10px 14px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);max-width:320px}
+      #ff-toast b{font-weight:600}
+      #ff-toast .g{color:#4ade80}#ff-toast .y{color:#facc15}#ff-toast .r{color:#f87171}`;
+    (document.head || document.documentElement).appendChild(s);
+  }
+
+  // Marks are an attribute, not a class: sites rewrite their class names and would wipe them.
+  // Green and yellow stay when you run Filler again; red is worked out anew.
+  FF.clearMarks = () => document.querySelectorAll('[data-ff="miss"]').forEach((n) => n.removeAttribute('data-ff'));
+
+  FF.mark = (el, status) => {
+    ensureStyle();
+    let target = el;
+    if (el.type === 'radio' || el.type === 'checkbox' || el.type === 'file' || !FF.isVisible(el)) {
+      target = el.closest('fieldset, [role="radiogroup"], [data-automation-id^="formField"]') || el.parentElement || el;
+    }
+    target = target.closest('[data-automation-id="dateInputWrapper"]') || (el.tagName === 'INPUT' && el.closest('[class*="select"]') && FF.selectBox(el)) || target;
+    if (status === 'ok' && target.matches('[data-ff="check"], [data-ff="miss"]')) return; // month + year share one box: keep the warning
+    target.setAttribute('data-ff', status);
+  };
+
+  FF.toast = (html, ms = 7000) => {
+    ensureStyle();
+    let t = document.getElementById('ff-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'ff-toast';
+      document.body.appendChild(t);
+    }
+    t.innerHTML = html;
+    clearTimeout(t._h);
+    t._h = setTimeout(() => t.remove(), ms);
+  };
+
+  FF.isOurs = isOurs;
 })();
