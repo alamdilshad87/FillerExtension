@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Filler - Job Form Autofill",
+  "version": "0.4.0",
+  "description": "Fills job application forms (Workday + any site) from your local profile. Never submits anything.",
+  "permissions": ["storage", "scripting", "activeTab", "unlimitedStorage", "sidePanel"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup/popup.html", "default_title": "Filler" },
+  "side_panel": { "default_path": "ai/panel.html" },
+  "options_page": "profile/profile.html",
+  "commands": {
+    "fill-page": {
+      "suggested_key": { "default": "Alt+Shift+F" },
+      "description": "Fill the current page"
+    }
+  }
+}
