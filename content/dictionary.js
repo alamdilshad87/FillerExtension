@@ -339,4 +339,50 @@
 
   ];
 
+  // Workday's internal field names -> our fields, per kind of block ('page' = outside any block).
+  FF.WORKDAY_FIELDS = {
+    work: { jobTitle: 'w.title', companyName: 'w.company', company: 'w.company', location: 'w.location', currentlyWorkHere: 'w.current',
+      startDate: 'w.from', endDate: 'w.to', roleDescription: 'w.desc', description: 'w.desc' },
+    education: { school: 'e.school', schoolName: 'e.school', degree: 'e.degree', fieldOfStudy: 'e.field', gradeAverage: 'e.grade', gpa: 'e.grade',
+      firstYearAttended: 'e.from', startDate: 'e.from', lastYearAttended: 'e.to', endDate: 'e.to' },
+    language: { language: 'l.name', native: 'l.fluent', nativeLanguage: 'l.fluent' },
+    website: { url: 's.url', webAddress: 's.url' },
+    page: { phoneType: 'phoneType', phoneDeviceType: 'phoneType', countryPhoneCode: 'phoneCode', phoneNumber: 'phone', extension: 'phoneExt' },
+  };
+
+  // Option synonyms for dropdowns / radio buttons.
+  FF.SYN = [
+    ['male', 'man', 'm', 'he him', 'he/him'],
+    ['female', 'woman', 'f', 'she her', 'she/her'],
+    ['non binary', 'nonbinary', 'non-binary', 'genderqueer', 'gender non conforming'],
+    ['india', 'in', 'ind', 'bharat', 'republic of india'],
+    ['united states', 'usa', 'us', 'u s', 'united states of america', 'america'],
+    ['united kingdom', 'uk', 'gb', 'great britain', 'england'],
+    ['united arab emirates', 'uae'],
+    ['bengaluru', 'bangalore'],
+    ['anywhere in india', 'pan india', 'all india', 'any location', 'anywhere'],
+    ['single', 'unmarried', 'never married'],
+    ['mobile', 'cell', 'cell phone', 'mobile phone', 'personal'],
+    ['linkedin', 'linked in', 'linkedin com', 'linkedin jobs', 'social networking platforms', 'social networking', 'social networking site', 'social network', 'social media'],
+    ['naukri', 'naukri com', 'naukri.com'],
+    ['company website', 'career site', 'careers page', 'company career site', 'corporate website', 'website'],
+    ['referral', 'employee referral', 'referred by employee'],
+    ['bachelor of technology', 'btech', 'b tech', 'b.tech', 'bachelor of engineering', 'be', 'b e', "bachelor's degree", 'bachelors degree', 'bachelors', 'bachelor', 'undergraduate', 'undergraduate degree'],
+    ['master of technology', 'mtech', 'm tech', 'master of engineering', 'me', "master's degree", 'masters degree', 'masters', 'master'],
+    ['intermediate', 'higher secondary', 'higher secondary certificate', 'higher secondary school', 'hsc', '12th', '12th standard', 'class 12', 'class xii', 'senior secondary', 'senior secondary school', '10+2', 'high school diploma', 'high school'],
+    ['matriculation', '10th', '10th standard', 'class 10', 'class x', 'ssc', 'secondary school certificate', 'secondary'],
+    ['master of business administration', 'mba'],
+    ['bachelor of science', 'bsc', 'b sc'],
+    ['master of science', 'msc', 'm sc', 'ms'],
+    ['bachelor of computer applications', 'bca'],
+    ['master of computer applications', 'mca'],
+    ['computer science', 'computer science and engineering', 'cse', 'cs', 'computer engineering'],
+    ['information technology', 'it'],
+    ['electronics and communication', 'ece', 'electronics and communication engineering'],
+    ['asian', 'asian (not hispanic or latino)', 'asian indian', 'south asian'],
+    ['immediate', 'immediately', 'immediate joiner', '0 days'],
+  ];
+
+  FF.MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  FF.MONTHS_FULL = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 })();
