@@ -409,4 +409,146 @@
     };
   };
 
+  // ---- answer bank ----
+  const STOP = new Set('the a an and or of to in for on at with your you are is do does have has this that be will would please what which how why'.split(' '));
+  const toks = (s) => new Set(FF.norm(s).split(' ').filter((w) => w.length > 1 && !STOP.has(w)));
+  FF.findAnswer = (label, answers) => {
+    if (!label || !answers || !answers.length) return null;
+    const a = toks(label);
+    let best = null, bs = 0;
+    for (const x of answers) {
+      if (!x.q || x.a == null || x.a === '') continue;
+      if (FF.norm(x.q) === FF.norm(label)) return x;
+      const b = toks(x.q);
+      let inter = 0;
+      a.forEach((w) => b.has(w) && inter++);
+      const s = inter / (a.size + b.size - inter || 1);
+      if (s > bs) { bs = s; best = x; }
+    }
+    return bs >= 0.75 ? best : null;
+  };
+
+  // ---- option matching ----
+  FF.yesNoClass = (t) => {
+    t = FF.norm(t);
+    if (!t) return null;
+    if (/decline|prefer not|not (wish|want|like) to|choose not|rather not|do not wish|don t wish|not to (answer|disclose|say|identify|self)|not disclose|undisclosed|no answer|wish not|i don t know/.test(t)) return 'decline';
+    if (/^(no|n|false)\b|\bnot\b|\bdon t\b|\bdo not\b|\bnone\b|\bnever\b|\bn a\b|not applicable/.test(t)) return 'no';
+    if (/^(yes|y|true)\b|\bi am\b|\bi have\b|\bidentify as\b|\bi do\b|\bi will\b/.test(t)) return 'yes';
+    return null;
+  };
+
+  const isPlaceholder = (t) => {
+    const n = FF.norm(t);
+    return !n || /^(select|choose|please (select|choose)|select one|select an option|pick one|none selected|select \.\.\.)$/.test(n) || /^(select|choose|please select)\b/.test(n) && n.length < 25;
+  };
+  FF.isPlaceholder = isPlaceholder;
+
+  const synOf = (v) => FF.SYN.find((g) => g.some((s) => FF.norm(s) === v));
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function score(t, v) {
+    if (!t || !v) return 0;
+    if (t === v) return 100;
+    // Never claim a narrower identity than the profile states.
+    if (/\btrans/.test(t) && !/\btrans/.test(v)) return 0;
+    if (/\b(east|southeast) asian\b/.test(t) && !/\beast/.test(v) && !/\bsouth asian\b/.test(t)) return 0;
+    // 10th must never be answered with a 12th option.
+    if (/(higher|senior) secondary|\b12th\b|\bxii\b/.test(t) && !/intermediate|secondary|12|xii|high school/.test(v)) return 0;
+    const g = synOf(v);
+    const names = g && g.map(FF.norm);
+    // Closest alias first: "B.Tech" beats "Bachelor's Degree" for a Bachelor of Technology.
+    if (names && names.includes(t)) return 92 - Math.min(10, Math.abs(names.indexOf(t) - names.indexOf(v)) / 2);
+    // option is "Asian (Not Hispanic)" or "India (+91)"
+    if (new RegExp(`(^|\\s)${esc(v)}(\\s|$)`).test(t)) return 80 - Math.min(15, (t.length - v.length) / 4);
+    if (g && g.some((s) => FF.norm(s).length > 2 && !/^(bachelor|master)s?$/.test(FF.norm(s)) && new RegExp(`(^|\\s)${esc(FF.norm(s))}(\\s|$)`).test(t))) return 72;
+    if (t.length >= 3 && new RegExp(`(^|\\s)${esc(t)}(\\s|$)`).test(v)) return 65;
+    const a = new Set(t.split(' ')), b = new Set(v.split(' '));
+    let inter = 0;
+    a.forEach((w) => b.has(w) && inter++);
+    return (inter / (a.size + b.size - inter)) * 70;
+  }
+
+  // Option whose range contains n years: "0-2 years", "Less than 5", "7+", "Fresher".
+  FF.pickYears = (texts, n) => texts.findIndex((raw) => {
+    if (isPlaceholder(raw)) return false;
+    const t = raw.toLowerCase();
+    const nums = (t.match(/\d+(\.\d+)?/g) || []).map(Number).map((x) => (/month/.test(t) && !/year/.test(t) ? x / 12 : x));
+    if (!nums.length) return n === 0 && /none|fresher|no experience|entry/.test(t);
+    if (/less than|under|below|<|up to|or less/.test(t)) return /up to|or less/.test(t) ? n <= nums[0] : n < nums[0];
+    if (/\+|more than|or more|over|above|>/.test(t)) return n >= nums[nums.length - 1];
+    return nums.length > 1 ? n >= nums[0] && n <= nums[1] : n === nums[0];
+  });
+
+  // Option for a year ('YYYY-MM'): if options name months, the month must match too.
+  FF.pickYear = (texts, iso) => {
+    const [y, m] = String(iso).split('-');
+    return texts.findIndex((raw) => raw.toLowerCase().split(/[\/,]| or | - /).some((part, i, all) => {
+      const months = FF.MONTHS.filter((x) => new RegExp('\\b' + x).test(part));
+      const yr = (part.match(/\b(19|20)\d\d\b/) || all.slice(i).join(' ').match(/\b(19|20)\d\d\b/) || [])[0];
+      return yr === y && (months.length ? !!m && months.includes(FF.MONTHS[+m - 1]) : !FF.MONTHS.some((x) => new RegExp('\\b' + x).test(raw.toLowerCase())));
+    }));
+  };
+
+  // texts: option labels; value: string or array of candidates. Returns index or -1.
+  FF.pickOption = (texts, value, kind, min = 60) => {
+    if (kind === 'years') return FF.pickYears(texts, Number(value));
+    if (kind === 'year') return FF.pickYear(texts, value);
+    const cands = (Array.isArray(value) ? value : [value]).filter((v) => v != null && v !== '').map((v) => FF.norm(v === true ? 'yes' : v === false ? 'no' : v));
+    for (const cv of cands) {
+      if (['yes', 'no', 'decline'].includes(cv)) {
+        const i = texts.findIndex((t) => !isPlaceholder(t) && FF.yesNoClass(t) === cv);
+        if (i >= 0) return i;
+        if (cv !== 'decline') continue;
+      }
+      let best = -1, bs = 0;
+      texts.forEach((t, i) => {
+        if (isPlaceholder(t)) return;
+        const s = score(FF.norm(t), cv);
+        if (s > bs) { bs = s; best = i; }
+      });
+      if (bs >= min) return best;
+    }
+    if (kind === 'eeo') return texts.findIndex((t) => FF.yesNoClass(t) === 'decline');
+    return -1;
+  };
+
+  // ---- dates ----
+  // iso: 'YYYY-MM-DD' or 'YYYY-MM'. Returns { value, sure }.
+  FF.formatDate = (iso, el, labelText, defFmt) => {
+    const [y, m, d] = String(iso).split('-');
+    const monthOnly = !d;
+    const dd = d || '01';
+    if (el.type === 'date') return { value: `${y}-${m}-${dd}`, sure: true };
+    if (el.type === 'month') return { value: `${y}-${m}`, sure: true };
+    const spec = `${el.placeholder || ''} ${el.getAttribute('aria-label') || ''} ${el.title || ''} ${labelText || ''}`.toLowerCase();
+    const tok = { dd, mm: m, yyyy: y, yy: y.slice(2), mmm: FF.MONTHS[+m - 1], mon: FF.MONTHS[+m - 1] };
+    const mt = spec.match(/\b(dd|mm|yyyy|yy|mmm|mon)\s*([\/\-. ])\s*(dd|mm|yyyy|yy|mmm|mon)(?:\s*[\/\-. ]\s*(dd|mm|yyyy|yy))?\b/);
+    if (mt) {
+      const parts = [mt[1], mt[3], mt[4]].filter(Boolean);
+      let v = parts.map((p) => tok[p]).join(mt[2]);
+      if (/mmm|mon/.test(mt[0])) v = v.replace(/[a-z]+/, (s) => s[0].toUpperCase() + s.slice(1));
+      return { value: v, sure: true };
+    }
+    if (monthOnly) return { value: `${m}/${y}`, sure: false };
+    const f = defFmt || 'DD/MM/YYYY';
+    const v = f.replace('DD', dd).replace('MM', m).replace('YYYY', y);
+    return { value: v, sure: false };
+  };
+
+  // Candidates for one part of a date when the form uses separate day / month / year dropdowns.
+  FF.datePartCands = (iso, part) => {
+    const [y, m, d] = String(iso).split('-');
+    if (part === 'year') return [y];
+    if (part === 'month') return [FF.MONTHS_FULL[+m - 1], FF.MONTHS[+m - 1], m, String(+m)];
+    return [d || '01', String(+(d || 1))];
+  };
+  FF.selectDatePart = (texts) => {
+    const real = texts.filter((t) => !isPlaceholder(t)).map(FF.norm);
+    if (real.some((t) => FF.MONTHS.some((mn) => t.startsWith(mn)))) return 'month';
+    if (real.length && real.every((t) => /^\d{4}$/.test(t))) return 'year';
+    if (real.length >= 28 && real.length <= 31 && real.every((t) => /^\d{1,2}$/.test(t))) return 'day';
+    if (real.length === 12 && real.every((t) => /^\d{1,2}$/.test(t))) return 'month';
+    return null;
+  };
+
 })();
