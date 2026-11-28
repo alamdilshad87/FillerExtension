@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Filler – My Profile</title>
+  <link rel="stylesheet" href="profile.css">
+</head>
+<body>
+  <header>
+    <h1>My Profile</h1>
+    <span id="saved"></span>
+    <div class="actions">
+      <button id="export">Export backup</button>
+      <label class="btn">Import backup<input type="file" id="import" accept=".json" hidden></label>
+    </div>
+  </header>
+  <p class="note">Everything is stored only in this browser. Fill it once; Filler uses it on every job site. Changes save automatically.</p>
+
+  <div id="missing" class="card" hidden></div>
+
+  <main id="form"></main>
+
+  <section class="card">
+    <h2>Work experience <small>(most recent first)</small></h2>
+    <div id="work"></div>
+    <button class="add" data-list="work">+ Add job</button>
+  </section>
+
+  <section class="card">
+    <h2>Education <small>(highest first)</small></h2>
+    <div id="education"></div>
+    <button class="add" data-list="education">+ Add education</button>
+  </section>
+
+  <section class="card">
+    <h2>Projects <small>(best first: forms get the first few)</small></h2>
+    <div id="projects"></div>
+    <button class="add" data-list="projects">+ Add project</button>
+  </section>
+
+  <section class="card">
+    <h2>Honours and awards</h2>
+    <div id="awards"></div>
+    <button class="add" data-list="awards">+ Add award</button>
+  </section>
+
+  <section class="card">
+    <h2>Resume</h2>
+    <p id="resumeName" class="muted">No resume uploaded.</p>
+    <input type="file" id="resume" accept=".pdf,.doc,.docx">
+    <button id="resumeRemove">Remove</button>
+  </section>
+
+  <section class="card">
+    <h2>Answer bank <small>(custom questions; reused when the question matches)</small></h2>
+    <div id="answers"></div>
+    <button class="add" data-list="answers">+ Add answer</button>
+  </section>
+
+  <script src="../shared/starter.js"></script>
+  <script src="profile.js"></script>
+</body>
+</html>
