@@ -1,0 +1,13 @@
+body { width: 280px; margin: 0; padding: 14px; font: 13px/1.4 system-ui, sans-serif; color: #111827; }
+h1 { font-size: 16px; margin: 0 0 10px; }
+.row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+select { padding: 4px 6px; border-radius: 6px; border: 1px solid #d1d5db; }
+button { width: 100%; padding: 9px; margin-bottom: 8px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 13px; }
+button:hover { background: #f3f4f6; }
+button.primary { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 600; }
+button.primary:hover { background: #1d4ed8; }
+.kbd { font-weight: 400; opacity: .75; font-size: 11px; margin-left: 4px; }
+#status { min-height: 18px; margin: 4px 0 8px; }
+.legend { color: #6b7280; font-size: 12px; margin-bottom: 10px; }
+.g { color: #16a34a; } .y { color: #ca8a04; } .r { color: #dc2626; }
+a { color: #2563eb; text-decoration: none; }

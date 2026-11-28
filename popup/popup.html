@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>Filler <small id="version"></small></h1>
+  <label class="row">Applying for
+    <select id="preset">
+      <option value="india">India job</option>
+      <option value="abroad">Abroad job</option>
+    </select>
+  </label>
+  <button id="fill" class="primary">Fill this page <span class="kbd">Alt+Shift+F</span></button>
+  <button id="learn">Save my answers from this page</button>
+  <button id="ai">Draft long answers with AI</button>
+  <div id="status"></div>
+  <div class="legend">
+    <span class="g">●</span> filled &nbsp; <span class="y">●</span> please check &nbsp; <span class="r">●</span> fill yourself
+  </div>
+  <a href="#" id="edit">Edit my profile →</a>
+  <script src="popup.js"></script>
+</body>
+</html>
