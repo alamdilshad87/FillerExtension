@@ -117,4 +117,152 @@
     return !FF.currentText(ctl);
   };
 
+  // ---- Workday date parts: <input role="spinbutton"> for month, day, year ----
+  function partValue(el) {
+    const v = String(el.value || '').trim() || el.getAttribute('aria-valuenow') || '';
+    return Number(v) > 0 ? v : '';
+  }
+  async function setDatePart(el, v) {
+    const done = () => Number(partValue(el)) === Number(v);
+    FF.setValue(el, v);
+    await FF.sleep(60);
+    if (done()) return true;
+    // Some versions ignore a set value and only listen to typing.
+    FF.focus(el);
+    el.select();
+    document.execCommand('insertText', false, v);
+    await FF.sleep(60);
+    FF.blur(el);
+    await FF.sleep(60);
+    return done();
+  }
+
+  // Date boxes with a calendar that also accept typing: type, confirm with Enter, leave, and see if it stayed.
+  async function typeDate(el, iso) {
+    const v = el.placeholder && /[ymd]{2}/i.test(el.placeholder) ? FF.formatDate(iso, el, '').value : iso;
+    FF.typeValue(el, v);
+    await FF.sleep(80);
+    FF.key(el, 'Enter');
+    await FF.sleep(120);
+    FF.blur(el);
+    await FF.sleep(200);
+    return el.value === v;
+  }
+
+  // ---- popup lists ----
+  // Options of this dropdown only, when the page says which list belongs to it.
+  // Options that were already on screen before this dropdown was opened belong to another question: never pick those.
+  const foreign = new WeakMap();
+  async function beforeOpen(el) {
+    foreign.delete(el);
+    if (!FF.visibleOptions().length) return;
+    FF.realClick(document.body);
+    for (let t = 0; t < 4 && FF.visibleOptions().length; t++) await FF.sleep(100);
+    foreign.set(el, new Set(FF.visibleOptions()));
+  }
+  const optionsFor = (el) => {
+    const id = el.getAttribute('aria-controls') || el.getAttribute('aria-owns');
+    const list = id && document.getElementById(id);
+    const not = foreign.get(el);
+    const all = FF.visibleOptions().filter((o) => !not || !not.has(o));
+    const own = list ? all.filter((o) => list.contains(o)) : [];
+    const shown = list && list.getBoundingClientRect().height > 2; // some sites keep an invisible copy of the list
+    return own.length || (shown && list.getAttribute('role') === 'listbox') ? own : all;
+  };
+  const textOf = (o) => o.getAttribute('data-automation-label') || o.innerText || o.textContent;
+  // Lists load from the server: wait until options are there and have stopped changing.
+  async function waitOptions(el, ms, stop) {
+    let last = '';
+    for (let t = 0; t < ms; t += 120) {
+      await FF.sleep(120);
+      if (stop && stop()) return [];
+      const opts = optionsFor(el);
+      const sig = opts.map(textOf).join('|');
+      if (opts.length && sig === last) return opts;
+      last = sig;
+    }
+    return optionsFor(el);
+  }
+  // Workday versions differ in what opens a dropdown: a click, a full mouse press, or a key.
+  async function openList(el) {
+    el.scrollIntoView({ block: 'center' });
+    const ways = [() => el.click(), () => FF.realClick(el), () => FF.key(el, 'ArrowDown'), () => FF.key(el, 'Enter')];
+    for (const open of ways) {
+      FF.focus(el);
+      open();
+      let opts = await waitOptions(el, 1200);
+      if (!opts.length && el.getAttribute('aria-expanded') === 'true') opts = await waitOptions(el, 2500); // open, still loading
+      if (opts.length) return opts;
+    }
+    return [];
+  }
+  async function chooseOption(opt, done) {
+    const row = opt.closest('[role="option"]') || opt;
+    const ways = [() => opt.click(), () => FF.realClick(opt), () => FF.realClick(row), () => { row.focus(); FF.key(row, 'Enter'); }];
+    for (const pick of ways) {
+      if (!opt.isConnected) break;
+      pick();
+      for (let t = 0; t < 8; t++) { if (done()) return true; await FF.sleep(100); }
+    }
+    return done();
+  }
+  // Long lists only draw the rows in view: scroll through them until the answer shows up.
+  async function scrollFind(el, value, kind) {
+    const first = optionsFor(el)[0];
+    let box = first && first.parentElement;
+    while (box && box !== document.body && box.scrollHeight <= box.clientHeight + 8) box = box.parentElement;
+    if (!box || box === document.body) return null;
+    for (let n = 0; n < 60; n++) {
+      const was = box.scrollTop;
+      box.scrollTop = was + Math.max(40, box.clientHeight * 0.7);
+      box.dispatchEvent(new Event('scroll'));
+      await FF.sleep(90);
+      const opts = optionsFor(el);
+      const i = FF.pickOption(opts.map(textOf), value, kind);
+      if (i >= 0) return opts[i];
+      if (box.scrollTop <= was) return null; // the end
+    }
+    return null;
+  }
+  async function closeList(el) {
+    if (!optionsFor(el).length) return;
+    FF.key(el, 'Escape');
+    FF.blur(el);
+    await FF.sleep(150);
+    if (optionsFor(el).length) { FF.realClick(document.body); await FF.sleep(150); }
+  }
+
+  // Search prompt: type, Enter, pick. Tries the profile's wording first, then its known other names.
+  const notFound = new WeakMap(); // the second pass does not repeat a search that found nothing
+  async function searchPrompt(el, value) {
+    if (notFound.get(el) === String(value)) return false;
+    const before = chips(el).length;
+    const picked = () => chips(el).length > before;
+    const first = String((Array.isArray(value) ? value : [value]).filter(Boolean)[0]);
+    const group = FF.SYN.find((g) => g.some((s) => FF.norm(s) === FF.norm(first))) || [];
+    const terms = [...new Set([first, ...(Array.isArray(value) ? value : []), ...group.filter((s) => s.length > 3)])].slice(0, 5);
+    for (const term of terms) {
+      FF.realClick(el);
+      FF.typeValue(el, term);
+      await FF.sleep(150);
+      const stale = new Set(optionsFor(el));
+      FF.key(el, 'Enter');
+      await FF.sleep(400);
+      // A single hit is chosen by Workday itself. Old options may still be shown while it searches.
+      let opts = await waitOptions(el, 1800, picked);
+      if (opts.length && opts.every((o) => stale.has(o))) { await FF.sleep(500); opts = optionsFor(el); }
+      if (picked()) return true;
+      const i = FF.pickOption(opts.map(textOf), [first, term], 'choice', 70);
+      if (i >= 0) {
+        FF.realClick(opts[i]);
+        for (let t = 0; t < 10 && !picked(); t++) await FF.sleep(100);
+        if (picked()) { await closeList(el); return true; }
+      }
+    }
+    FF.typeValue(el, '');
+    await closeList(el);
+    notFound.set(el, String(value));
+    return false;
+  }
+
 })();
