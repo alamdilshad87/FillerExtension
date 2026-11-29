@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Feishu-hire style form (jobs.bytedance.com)</title>
+<!-- Hand-written copy of the structure and behaviour seen on jobs.bytedance.com: type=search dropdowns, labels six levels up,
+     options without roles, and YYYY-MM date boxes that reset unless confirmed. ?nofocus = as if the extension popup is open, ?stuck=fade / ?stuck=open = old lists stay on screen. again() = second press. -->
+<style>body{font:14px system-ui}.mod{display:flex;gap:40px;margin:20px}.left{width:240px}.right{width:500px}.drop{border:1px solid #888;background:#fff;width:300px}.ud__select__selector{border:1px solid #bbb;padding:4px;display:flex}.ud__select__selector__search__input{width:30px;border:0}</style>
+<body><button id="run">Run</button><pre id="out"></pre><div id="lab"></div>
+<script>
+if (location.search.includes('nofocus')) Document.prototype.hasFocus = () => false;
+const el = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; };
+const item = (label, star, inner, desc) => `<div class="ud-formily-item"><div class="ud-formily-item-label"><div class="ud-formily-item-label-content"><span><label>${label}</label>${star ? '<span class="ud-formily-item-asterisk">*</span>' : ''}</span></div><span class="ud-formily-item-colon"></span></div>${desc ? `<div class="ud-formily-item-label-desc">${desc}</div>` : ''}<div class="ud-formily-item-control"><div class="ud-formily-item-control-content"><div class="ud-formily-item-control-content-component">${inner}</div></div></div></div>`;
+const input = (n, cls = '') => `<div class="ud__input"><label class="ud__input-input-wrap"><div class="ud__input-input__placeholder__wrapper"><input class="ud__native-input" data-k="${n}" ${cls}></div></label></div>`;
+const select = (n, opts, free) => `<div class="ud__select"><div class="ud__select__selector ud__select__selector-md"><div class="ud__select__selector__content"><div class="ud__select__selector__placeholder"></div><div class="ud__select__selector__search"><input class="ud__select__selector__search__input ud__native-input" role="combobox" type="search" data-k="${n}" data-opts="${opts}" ${free ? 'data-free' : 'readonly'}></div></div></div></div>`;
+const range = (n) => `<div class="throne-biz-date-range-picker-wrapper"><div class="throne-biz-date-range-picker-input">${input(n + 'start', 'data-date')}</div><div class="throne-biz-date-range-picker-rangeInput-seperator"><div></div></div><div class="throne-biz-date-range-picker-input">${input(n + 'end', 'data-date')}</div></div>`;
+const mod = (title, sub, body, add) => `<div class="register-form-outside-module-wrapper mod"><div class="left"><div>${title}</div><div>${sub}</div></div><div class="right"><div class="list">${body}</div>${add ? `<button type="button" data-add="${add}"><span>Add</span></button>` : ''}</div></div>`;
+const hint = 'If there is no accurate graduation date available, you can enter an estimated graduation date';
+const forms = {
+  e: () => item('School name', 1, `<div class="ud__select"><div>${input('e.school')}</div></div>`) + item('Faculty', 1, input('e.faculty')) + item('Degree', 0, select('e.degree', 'High school|Associate|Bachelor|Master|Doctor')) + item('Field of study', 0, `<div class="ud__select"><div>${input('e.field')}</div></div>`) + item('Start &amp; end date', 1, range('e.'), hint),
+  w: () => forms.i().replaceAll('"i.', '"w.'),
+  p: () => item('Project name', 0, input('p.name')) + item('Title', 0, input('p.role')) + item('Start &amp; end date', 0, range('p.')) + item('Project URL', 0, input('p.url')) + item('Description', 0, '<textarea data-k="p.desc"></textarea>'),
+  s: () => item('URL', 0, input('s.url')) + item('Attachment', 0, '<input type="file">') + item('Description', 0, '<textarea data-k="s.desc"></textarea>'),
+  a: () => item('Title', 0, input('a.title')) + item('Date', 0, input('a.date')) + item('Description', 0, '<textarea data-k="a.desc"></textarea>'),
+  l: () => item('Language', 0, select('l.name', 'English|French|Japanese|Korean|German|Russian|Spanish|Portuguese|Arabic|Bengali|Punjabi|Hindi|Urdu')) + item('Proficiency', 0, select('l.level', 'Elementary|Limited working|Professional working|Full professional|Native or bilingual')),
+  t: () => item('Self Introduction', 0, '<textarea data-k="t.text"></textarea>'),
+  n: () => item('Social media', 0, select('n.name', 'WeChat|QQ|LinkedIn|Maimai|Weibo|Github|Zhihu')) + item('URL / ID', 0, input('n.url')),
+  i: () => item('Company name', 1, input('i.company')) + item('Position', 1, input('i.title')) + item('Start &amp; end date', 1, range('i.')) + item('Description', 0, '<textarea data-k="i.desc"></textarea>'),
+};
+const q = (label, n, opts) => `<div class="ud-formily-item"><div class="ud-formily-item-label"><div class="ud-formily-item-label-content"><span><span class="throne-biz-clamp-content"><span>${label}</span></span><span class="ud-formily-item-asterisk">*</span></span></div></div><div class="ud-formily-item-control"><div><div>${select(n, opts).replace('<input', '<div><span><input').replace('readonly>', 'readonly></span></div>')}</div></div></div></div>`;
+document.getElementById('lab').innerHTML = mod('Application Information', '', item('Preferred city', 1, '<div class="city-only-read">Dubai</div>')) +
+  mod('Basic Information', '', item('Name', 1, input('name')) + item('Mobile', 1, `<span class="ud__input-group">${select('code', '+91|+971').replace('<div class="ud__select__selector__placeholder">', '<span class="picked">+91</span><div class="ud__select__selector__placeholder">')}${input('mobile')}</span>`)) + mod('Education', 'Please add education experience. If you are currently enrolled in school, please fill in your expected graduation date.', `<div>${forms.e()}</div>`, 'x') + mod('Work Experience', '', '', 'w') + mod('Internship Experience', '', '', 'i') + mod('Project Experience', '', '', 'p') +
+  mod('Work Samples', '', '', 's') + mod('Honor and Awards', '', '', 'a') + mod('Language Skills', '', '', 'l') + mod('Self Introduction', '', '', 't') + mod('SNS', '', '', 'n') +
+  mod('Demographic Survey', '', q('What term best describes your gender identity?', 'gender', 'Woman|Man|Preferred option not listed|Prefer not to disclose') + q('Do you have a disability?', 'disability', 'Yes|No|Prefer not to disclose')) +
+  mod('Work Authorization', '', q('Do you currently have the right to work in the country where the job you are applying for is located?', 'right', 'Yes|No') + q('Do you now, or will you in the future, require sponsorship for employment visa status to work in the country where the job you are applying for is located?', 'visa', 'Yes|No')) +
+  mod('Others', '', q('Where did you hear about this opportunity? Choose the option(s) that influenced your decision to apply.', 'heard', 'Campus Event|Recruitment Website|Social Networking Platforms|Others') + q('Which social networking platform did you hear about this opportunity from?', 'platform', 'LinkedIn Jobs|LinkedIn Feed|TikTok'));
+// State the "app" really holds: a value only counts once it gets here.
+const state = window.state = {};
+document.addEventListener('click', (e) => { const a = e.target.closest('[data-add]'); const f = a && forms[a.dataset.add]; if (!f) return;
+  const n = a.previousElementSibling.childElementCount; // each entry keeps its own values: p.name, p2.name...
+  setTimeout(() => { a.previousElementSibling.append(el(`<div>${f().replace(/data-k="(\w)\./g, (m, k) => `data-k="${k}${n ? n + 1 : ''}.`)}</div>`)); if (a.dataset.add === 't') a.remove(); }, 200); });
+let drop = null; const stuck = new URLSearchParams(location.search).get('stuck'); // 'fade' = closing animation never ends, 'open' = list really stays open
+const close = () => { if (stuck === 'fade') drop?.firstElementChild.classList.add('ud-slide-up-leave'); else if (stuck !== 'open') drop?.remove(); drop = null; };
+const openFor = new WeakSet();
+document.addEventListener('mousedown', (e) => { if (drop && !drop.contains(e.target)) close(); });
+document.addEventListener('click', (e) => {
+  const n = e.target; if (n.tagName !== 'INPUT' || !n.dataset.opts) { return; }
+  close(); const d = drop = el('<div><div class="ud__select__dropdown drop"><div class="ud__select__list"></div></div></div>'); document.body.append(d);
+  const all = n.dataset.opts.split('|'), list = d.querySelector('.ud__select__list');
+  if (all.length > 9) list.style.cssText = 'height:160px;overflow-y:auto';
+  const draw = (from) => { // like the real site: only the rows in view exist
+    list.replaceChildren(el(`<div style="height:${all.length > 9 ? from * 20 : 0}px"></div>`));
+    all.slice(from, from + 9).forEach((o) => { const r = el(`<div class="ud__select__list__item"><div class="ud__select__list__item__content"><span><span>${o}</span></span></div><div class="ud__select__list__item__check"></div></div>`);
+    r.addEventListener('click', () => { state[n.dataset.k] = o; n.value = ''; show(n, o); close(); }); r.style.height = '20px'; list.append(r); });
+    list.append(el(`<div style="height:${Math.max(0, all.length - from - 9) * 20}px"></div>`));
+  };
+  setTimeout(() => { draw(0); if (all.length > 9) list.addEventListener('scroll', () => draw(Math.min(all.length - 9, Math.floor(list.scrollTop / 20)))); }, 250);
+});
+const show = (n, t) => { const c = n.closest('.ud__select__selector__content'); c.querySelector('.picked')?.remove(); if (t) c.prepend(el(`<span class="picked">${t}</span>`)); };
+const focused = new WeakSet();
+document.addEventListener('focus', (e) => { if (e.target.dataset) focused.add(e.target); }, true);
+document.addEventListener('input', (e) => { const n = e.target, k = n.dataset.k; if ('date' in n.dataset) return; if (n.type === 'search') { if (focused.has(n) && 'free' in n.dataset) state[k] = n.value; return; } state[k] = n.value; });
+const valid = (v) => /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
+const commit = (n) => { if (valid(n.value)) state[n.dataset.k] = n.value; else n.value = state[n.dataset.k] || ''; };
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset && 'date' in e.target.dataset) commit(e.target); });
+document.addEventListener('blur', (e) => { const n = e.target; if (!n.dataset) return; if ('date' in n.dataset) commit(n); if (n.type === 'search' && 'free' in n.dataset) { n.value = ''; show(n, state[n.dataset.k]); } }, true);
+window.again = async () => { const a = JSON.stringify(state); const s = await FF.run('fill'); return { s, same: a === JSON.stringify(state), marks: document.querySelectorAll('[data-ff]').length, toast: document.getElementById('ff-toast').innerText }; };
+const wait = location.search.includes('parsed'); // ?parsed = the site already read a resume: job under Work, one project
+if (wait) { const set = (k, v) => { const n = document.querySelector(`[data-k="${k}"]`); n.value = v; state[k] = v; };
+  ['w', 'p'].forEach((k) => document.querySelector(`[data-add="${k}"]`).previousElementSibling.append(el(`<div>${forms[k]()}</div>`))); set('w.company', 'BridgeLabz Fellowship'); set('w.title', 'Software Engineer Trainee'); set('p.name', 'Keel'); }
+window.go = async () => { window.__FF_TEST_PROFILE__ = await (await fetch('../my-profile-import.json', { cache: 'no-store' })).json(); const t = Date.now(); const s = await FF.run('fill'); return { s, secs: (Date.now() - t) / 1000, state: Object.fromEntries(Object.entries(state).map(([k, v]) => [k, v.slice(0, 50)])) }; };
+document.getElementById('run').onclick = async () => { document.getElementById('out').textContent = JSON.stringify(await go(), null, 1); };
+</script>
+<script src="../content/dictionary.js"></script><script src="../content/core.js"></script><script src="../content/dates.js"></script><script src="../content/fill.js"></script><script src="../content/workday.js"></script><script src="../content/main.js"></script>
+</body>

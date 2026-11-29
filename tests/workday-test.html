@@ -1,0 +1,77 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Workday copy</title>
+<!-- Mimics Workday's "My Information" + "My Experience": internal block numbers, role=spinbutton dates,
+     search prompts with chips, slow lists, and text already parsed from the resume.
+     ?typed = date boxes that ignore set values and only accept typing. -->
+<style>body{font:14px system-ui;max-width:800px;margin:20px auto}[role=listbox]{border:1px solid #999;background:#fff}[role=option]{padding:3px 8px}section{border-top:1px solid #ccc;margin:16px 0}[role=spinbutton]{width:50px}</style>
+<body data-automation-id="applyFlowPage">
+<button id="run">Run</button>
+<h2>My Information</h2><div id="info"></div>
+<section><h3>Work Experience</h3><div id="work"></div><button data-automation-id="add-button">Add Another</button></section>
+<section><h3>Education</h3><div id="education"></div><button data-automation-id="add-button">Add Another</button></section>
+<section><h3>Certifications</h3><button data-automation-id="add-button" id="cert">Add</button></section>
+<section><h3>Languages</h3><div id="language"></div><button data-automation-id="add-button">Add</button></section>
+<section><h3>Skills</h3><div id="skills"></div></section>
+<section><h3>Websites</h3><p>Add any relevant websites.</p><div id="webAddress"></div><button data-automation-id="add-button">Add</button></section>
+<script>
+const typedOnly = location.search === '?typed';
+let pop = null, uid = 3; window.certClicks = 0;
+function close() { if (pop) pop.remove(); pop = null; }
+const $ = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; };
+const field = (id, label, inner, req) => `<div data-automation-id="formField-${id.split('--')[1]}"><label for="${id}"><span>${label}${req ? '<abbr title="required">*</abbr>' : ''}</span></label><div>${inner}</div></div>`;
+const text = (id, label, req, v = '') => field(id, label, `<input type="text" id="${id}" value="${v}" ${req ? 'aria-required="true"' : ''}>`, req);
+const list = (id, label, opts, req, v = 'Select One') => field(id, label, `<button type="button" id="${id}" aria-haspopup="listbox" aria-label="${label} ${v} Required" data-opts="${opts}">${v}</button>`, req);
+const prompt_ = (id, label, opts, chip = '') => field(id, label, `<div data-automation-id="multiSelectContainer"><ul role="listbox" data-automation-id="selectedItemList">${chip && chipHtml(chip)}</ul><input id="${id}" data-uxi-widget-type="selectinput" placeholder="Search" data-opts="${opts}"></div>`);
+const chipHtml = (t) => `<li role="option" data-automation-id="selectedItem"><p data-automation-id="promptOption" data-automation-label="${t}">${t}</p></li>`;
+const date = (id, label, parts, vals = {}) => `<div data-automation-id="formField-${id.split('--')[1]}"><fieldset><legend><div><span>${label}<abbr title="required">*</abbr></span></div></legend><div data-automation-id="dateInputWrapper" id="${id}">${parts.map((p) =>
+  `<div data-automation-id="dateSection${p}"><input role="spinbutton" aria-label="${p}" id="${id}-dateSection${p}-input" data-automation-id="dateSection${p}-input" ${vals[p] ? `aria-valuenow="${vals[p]}" value="${vals[p]}"` : ''}></div>`).join('/')}<button type="button" aria-label="Calendar">c</button></div></fieldset></div>`;
+const CS = 'Accounting|Business|Computer and Information Science|Computer Engineering|Computer Science|Electronics|Science|Mathematics';
+const DEG = 'Select One|10th|12th|B.A.|B.E.|B.Tech|Bachelor of Arts|M.Tech|MBA';
+const make = {
+  work: (n, i, v = {}) => `<div role="group" aria-labelledby="w${i}"><h4 id="w${i}">Work Experience ${n}</h4>` + text(`workExperience-${i}--jobTitle`, 'Job Title', 1, v.title) + text(`workExperience-${i}--companyName`, 'Company', 1, v.company) + text(`workExperience-${i}--location`, 'Location') +
+    field(`workExperience-${i}--currentlyWorkHere`, 'I currently work here', `<input type="checkbox" id="workExperience-${i}--currentlyWorkHere">`) + date(`workExperience-${i}--startDate`, 'From', ['Month', 'Year']) + date(`workExperience-${i}--endDate`, 'To', ['Month', 'Year']) +
+    field(`workExperience-${i}--roleDescription`, 'Role Description', `<textarea id="workExperience-${i}--roleDescription"></textarea>`) + '</div>',
+  education: (n, i, v = {}) => `<div role="group" aria-labelledby="e${i}"><h4 id="e${i}">Education ${n}</h4>` + text(`education-${i}--schoolName`, 'School or University', 1, v.school) + list(`education-${i}--degree`, 'Degree', DEG, 1, v.degree) + prompt_(`education-${i}--fieldOfStudy`, 'Field of Study', CS) +
+    text(`education-${i}--gradeAverage`, 'Overall Result (GPA)') + date(`education-${i}--firstYearAttended`, 'From', ['Year'], v.from) + date(`education-${i}--lastYearAttended`, 'To (Actual or Expected)', ['Year'], v.to) + '</div>',
+  language: (n, i) => `<div role="group" aria-labelledby="l${i}"><h4 id="l${i}">Languages ${n}</h4>` + list(`language-${i}--language`, 'Language', 'Select One|Dutch|English|French|Hindi', 1) + field(`language-${i}--native`, 'I am fluent in this language.', `<input type="checkbox" id="language-${i}--native">`) +
+    ['Reading', 'Writing'].map((s, k) => list(`language-${i}--proficiency${k}`, s, 'Select One|Beginner|Intermediate|Advanced|Fluent', 1)).join('') + '</div>',
+  webAddress: (n, i) => `<div role="group" aria-labelledby="s${i}"><h4 id="s${i}">Websites ${n}</h4>` + text(`webAddress-${i}--url`, 'URL', 1) + '</div>',
+};
+const add = (t, v) => { const box = document.getElementById(t); box.append($(make[t](box.children.length + 1, ++uid, v))); };
+document.getElementById('info').innerHTML = prompt_('phoneNumber--countryPhoneCode', 'Country Phone Code', 'India (+91)|France (+33)', 'India (+91)') + list('phoneNumber--phoneType', 'Phone Device Type', 'Select One|Home|Personal Mobile|Work', 1) + text('phoneNumber--phoneNumber', 'Phone Number', 1) + text('phoneNumber--extension', 'Phone Extension');
+document.getElementById('skills').innerHTML = prompt_('skills--skills', 'Type to Add Skills', 'C|C#|Docker|Java|JavaScript|Python|SQL|React.js');
+// Questions page: the button's own label is only "Select One Required"; each list opens and picks in its own way.
+[['Are you 18 years of age or above?', 'click'], ['Are you willing to Relocate?', 'mousedown'], ['Are you an Indian National?', 'key'], ['Have you previously been employed by, Duck Creek Technologies, Accenture or any affiliate?', 'click'], ['Do you own a bicycle?', 'click']].forEach(([q, how], i) => {
+  const d = $(`<div data-automation-id="formField-g${i}"><fieldset><legend><div data-automation-id="richText"><p><b>${q}</b><abbr title="required">*</abbr></p></div></legend><div><div><button type="button" id="primaryQuestionnaire--a${i}" aria-haspopup="listbox" aria-label="Select One Required" data-q="1">Select One</button></div></div></fieldset></div>`);
+  const b = d.querySelector('button');
+  const open = () => { if (pop) return close(); show(b, [], null, 0); const mine = pop; setTimeout(() => ['Select One', 'Yes', 'No'].forEach((t) => { const o = $(`<div role="option" tabindex="-1"><div>${t}</div></div>`); o.addEventListener(how === 'key' ? 'keydown' : how, () => { b.textContent = t; close(); }); mine.append(o); }), 300); };
+  b.addEventListener(how === 'key' ? 'keydown' : how, (e) => { if (how !== 'key' || e.key === 'ArrowDown') { e.stopPropagation(); open(); } });
+  b.addEventListener('click', (e) => e.stopPropagation());
+  document.getElementById('info').append(d);
+});
+document.getElementById('info').insertAdjacentHTML('beforeend', date('primaryQuestionnaire--expiry', 'If you are not an Indian National but do have a valid Indian work permit, what is the expiry date?', ['Month', 'Day', 'Year']));
+// Parsed from the resume, as in the real screenshots; the first job is something the profile does not have.
+add('work', { title: 'Software Engineer Trainee', company: 'BridgeLabZ' });
+add('education', { school: 'SRM Institute of Science and Technology', degree: 'M.Tech', from: { Year: 2022 }, to: { Year: 2026 } });
+document.querySelectorAll('[data-automation-id=add-button]').forEach((b) => b.onclick = () => { if (b.id === 'cert') return window.certClicks++; setTimeout(() => add(b.parentElement.querySelector('div[id]').id), 350); });
+
+const show = (el, opts, pick, wait) => { close(); const mine = pop = document.createElement('div'); pop.setAttribute('role', 'listbox'); document.body.append(pop);
+  setTimeout(() => { if (pop === mine) opts.forEach((t) => { const o = $(`<div role="option" data-automation-id="menuItem"><div data-automation-id="promptLeafNode"><div data-automation-id="promptOption" data-automation-label="${t}">${t}</div></div></div>`); o.firstElementChild.onclick = () => pick(t); mine.append(o); }); }, wait); };
+document.addEventListener('click', (e) => { const b = e.target.closest('button[data-opts]'); if (b) show(b, b.dataset.opts.split('|'), (t) => { b.textContent = t; close(); }, 700); else if (!e.target.closest('[role=listbox]') && !e.target.matches('[data-uxi-widget-type]')) close(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') close();
+  if (e.key !== 'Enter' || !e.target.matches('[data-uxi-widget-type]')) return;
+  const el = e.target, hits = el.dataset.opts.split('|').filter((o) => o.toLowerCase().includes(el.value.toLowerCase()));
+  const pick = (t) => { const ul = el.previousElementSibling; if (!/skills/.test(el.id)) ul.innerHTML = ''; ul.insertAdjacentHTML('beforeend', chipHtml(t)); el.value = ''; close(); };
+  if (hits.length === 1) setTimeout(() => pick(hits[0]), 600); else show(el, hits, pick, 600);
+});
+document.addEventListener('focusout', (e) => { if (e.target.matches('[data-uxi-widget-type]')) e.target.value = ''; });
+document.addEventListener('input', (e) => { const el = e.target; if (el.getAttribute('role') !== 'spinbutton') return; if (typedOnly && !e.isTrusted) { el.value = ''; return; } el.setAttribute('aria-valuenow', Number(el.value)); });
+
+window.dump = () => Object.fromEntries([...document.querySelectorAll('input,textarea,button[data-opts],button[data-q]')].map((el) => [el.id.replace('dateSection', ''), (el.type === 'checkbox' ? el.checked : el.dataset.opts && el.tagName === 'INPUT' ? [...el.previousElementSibling.children].map((c) => c.textContent).join(', ') : el.tagName === 'BUTTON' ? el.textContent : el.value.slice(0, 45)) + (el.closest('[data-ff=miss]') ? '  <RED>' : el.closest('[data-ff=check]') ? '  <yellow>' : el.closest('[data-ff=ok]') ? '  <green>' : '')]));
+document.getElementById('run').onclick = () => go();
+window.go = async () => { window.__FF_TEST_PROFILE__ = await (await fetch('../my-profile-import.json', { cache: 'no-store' })).json(); const t = Date.now(); const s = await FF.run('fill'); return { s, secs: (Date.now() - t) / 1000, certClicks, ...dump() }; };
+</script>
+<script src="../content/dictionary.js"></script><script src="../content/core.js"></script><script src="../content/dates.js"></script><script src="../content/fill.js"></script><script src="../content/workday.js"></script><script src="../content/main.js"></script>
+</body>

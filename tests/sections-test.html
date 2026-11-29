@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Section-style form copy</title>
+<!-- Career site with side titles, "Start & end date" pairs, read-only date boxes and a read-only dropdown.
+     ?months = month grid with year arrows, ?cols = year and month lists, ?days = day calendar. -->
+<style>body{font:14px system-ui;max-width:860px;margin:20px auto}.sec{display:flex;gap:40px;border-top:1px solid #ddd;padding:20px 0}.side{width:260px}.star:after{content:"*";color:red}.pop{border:1px solid #888;background:#fff;padding:8px;width:260px}.pop span,.pop button{display:inline-block;padding:3px 6px}.hint{color:#888;font-size:12px}</style>
+<body>
+<button id="run">Run</button>
+<div class="sec"><div class="side"><div class="t">Resume</div></div><div><input type="file" id="cv"><div>Resume_for_this_job.pdf</div></div></div>
+<div class="sec"><div class="side"><div class="t">Education</div><p class="hint">Please add education experience. If you are currently enrolled in school, please fill in your expected graduation date.</p></div><div><div id="edu"></div><div class="add" data-t="edu"><svg width="10" height="10"></svg><span>Add</span></div></div></div>
+<div class="sec"><div class="side"><div class="t">Internship Experience</div></div><div><div id="intern"></div><div class="add" data-t="intern"><svg width="10" height="10"></svg><span>Add</span></div></div></div>
+<div class="sec"><div class="side"><div class="t">Project Experience</div></div><div><div id="proj"></div><div class="add" data-t="proj"><svg width="10" height="10"></svg><span>Add</span></div></div></div>
+<div class="sec"><div class="side"><div class="t">Self introduction</div></div><div><div class="item"><div class="lab">Company size you prefer</div><div><input id="size"></div></div></div></div>
+<script>
+const mode = location.search.slice(1) || 'months';
+const M = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const item = (l, inner, star) => `<div class="item"><div class="lab"><span class="${star ? 'star' : ''}">${l}</span></div>${inner}</div>`;
+const inp = (k) => `<div class="wrap"><input name="${k}"></div>`;
+const range = item('Start &amp; end date', '<div class="hint">If there is no accurate graduation date available, you can enter an estimated graduation date</div><div class="x-range-picker"><input name="start" readonly> <span>–</span> <input name="end" readonly></div>', 1);
+const forms = {
+  edu: () => item('School name', inp('school'), 1) + item('Faculty', inp('faculty'), 1) + item('Degree', '<div class="ud-select"><div class="ud-select-selector"><input name="degree" role="combobox" readonly aria-controls="ghost"></div></div>') + item('Field of study', inp('field')) + range,
+  intern: () => item('Company name', inp('company'), 1) + item('Position', inp('title'), 1) + range + item('Description', '<div><textarea name="desc"></textarea></div>'),
+  proj: () => item('Project name', inp('project'), 1),
+};
+const add = (t) => { const d = document.createElement('div'); d.className = 'entry'; d.innerHTML = forms[t](); document.getElementById(t).append(d); };
+add('edu');
+document.querySelectorAll('.add').forEach((a) => a.onclick = () => setTimeout(() => add(a.dataset.t), 200));
+let pop; const close = () => { if (pop) pop.remove(); pop = null; };
+document.addEventListener('mousedown', (e) => {
+  if (pop && pop.contains(e.target)) return; close();
+  const el = e.target;
+  if (el.name === 'degree') { pop = document.createElement('div'); pop.className = 'pop';
+    pop.innerHTML = '<div id="ghost" role="listbox" style="height:0;width:0;overflow:hidden"><div role="option">0</div></div>' + ['Associate', 'Bachelor', 'Master', 'MBA', 'Doctor'].map((o) => `<div class="ud-select-item-option"><div class="ud-select-item-option-content">${o}</div></div>`).join('');
+    pop.querySelectorAll('.ud-select-item-option').forEach((o) => o.onclick = () => { const s = el.parentElement; s.querySelector('.ud-select-selection-item')?.remove(); s.insertAdjacentHTML('beforeend', `<span class="ud-select-selection-item">${o.textContent}</span>`); close(); }); document.body.append(pop); }
+  if (el.name === 'start' || el.name === 'end') { let y = 2026, m = 12; pop = document.createElement('div'); pop.className = 'pop'; document.body.append(pop);
+    const set = (v) => { el.value = v; close(); }, pad = (n) => String(n).padStart(2, '0');
+    const draw = () => {
+      if (mode === 'months') pop.innerHTML = `<button title="Last year" class="prev-year"></button><a>${y}</a><button title="Next year" class="next-year"></button><br>` + M.map((x, i) => `<span class="c" data-m="${i + 1}">${x}</span>`).join('');
+      if (mode === 'cols') pop.innerHTML = '<div>' + Array.from({ length: 20 }, (_, i) => `<span class="y" data-y="${2030 - i}">${2030 - i}</span>`).join('') + '</div><div>' + M.map((_, i) => `<span class="c" data-m="${i + 1}">${pad(i + 1)}</span>`).join('') + '</div>';
+      if (mode === 'days') pop.innerHTML = `<button class="super-prev"></button><button class="prev-btn"></button><b>${M[m - 1]} ${y}</b><button class="next-btn"></button><button class="super-next"></button><br>` + Array.from({ length: 30 }, (_, i) => `<span class="d">${i + 1}</span>`).join('');
+      const on = (s, f) => pop.querySelectorAll(s).forEach((n) => n.onclick = () => f(n));
+      on('.prev-year,.super-prev', () => { y--; draw(); }); on('.next-year,.super-next', () => { y++; draw(); });
+      on('.prev-btn', () => { if (!--m) { m = 12; y--; } draw(); }); on('.next-btn', () => { if (++m > 12) { m = 1; y++; } draw(); });
+      on('.y', (n) => { y = +n.dataset.y; }); on('.c', (n) => set(`${y}-${pad(n.dataset.m)}`)); on('.d', (n) => set(`${y}-${pad(m)}-${pad(n.textContent)}`));
+    }; draw(); }
+});
+window.go = async () => { const p = await (await fetch('../my-profile-import.json', { cache: 'no-store' })).json(); window.__FF_TEST_PROFILE__ = p; const t = Date.now(); const s = await FF.run('fill');
+  return { s, secs: (Date.now() - t) / 1000, cv: cv.files.length, size: size.value, popupLeft: !!pop, entries: [...document.querySelectorAll('.entry')].map((e) => [e.parentElement.id, ...[...e.querySelectorAll('input,textarea')].map((i) => `${i.name}=${(i.name === 'degree' ? i.parentElement.textContent : i.value).slice(0, 42)}${i.closest('[data-ff=miss]') ? ' RED' : ''}`)]) }; };
+document.getElementById('run').onclick = go;
+</script>
+<script src="../content/dictionary.js"></script><script src="../content/core.js"></script><script src="../content/dates.js"></script><script src="../content/fill.js"></script><script src="../content/workday.js"></script><script src="../content/main.js"></script>
+</body>

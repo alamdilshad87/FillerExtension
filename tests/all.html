@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>All browser tests at once</title>
+<!-- Open through a local server. Runs every test page side by side; results land in window.R. -->
+<body><pre id="out">running…</pre><div id="f"></div>
+<script>
+const pages = ['universe-test.html', 'universe-test.html?nofocus', 'universe-test.html?stuck=fade', 'universe-test.html?stuck=open', 'universe-test.html?parsed', 'sections-test.html?months', 'sections-test.html?cols', 'sections-test.html?days', 'workday-test.html', 'workday-test.html?typed', 'test.html'];
+window.R = {};
+const one = (p) => new Promise((ok) => {
+  const f = document.createElement('iframe'); f.src = p; f.style.cssText = 'width:900px;height:900px;border:1px solid #ccc';
+  f.onload = async () => {
+    const w = f.contentWindow;
+    try {
+      let r;
+      if (w.go) r = await w.go();
+      else { w.document.getElementById('run').click(); for (let t = 0; t < 120 && !(w.document.getElementById('results') || {}).textContent; t++) await new Promise((x) => setTimeout(x, 500)); r = JSON.parse(w.document.getElementById('results').textContent); }
+      R[p] = r; if (w.again) r.again = await w.again();
+    } catch (e) { R[p] = String(e.stack || e); }
+    ok();
+  };
+  document.getElementById('f').append(f);
+});
+window.done = Promise.all(pages.map(one)).then(() => { document.getElementById('out').textContent = JSON.stringify(R, null, 1); return true; });
+</script>
+</body>

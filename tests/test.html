@@ -1,0 +1,218 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Filler test page</title>
+<style>
+  body { font: 14px system-ui; max-width: 900px; margin: 20px auto; }
+  section { border: 1px solid #ccc; padding: 12px; margin: 12px 0; border-radius: 8px; }
+  .row { margin: 8px 0; }
+  [role=listbox] { border: 1px solid #999; background: #fff; position: absolute; z-index: 5; }
+  [role=option] { padding: 4px 10px; cursor: pointer; }
+  #results { white-space: pre; font: 12px monospace; background: #f4f4f4; padding: 10px; }
+</style>
+<script>
+  // Fake test profile (not real data).
+  window.__FF_TEST_PROFILE__ = {
+    personal: { firstName: 'Aarav', middleName: '', lastName: 'Sharma', preferredName: '', email: 'aarav.test@example.com', phoneCode: '+91', phone: '9876543210',
+      dob: '1999-08-15', gender: 'Male', maritalStatus: 'Single', nationality: 'Indian', fatherName: 'Rajesh Sharma', motherName: 'Sunita Sharma' },
+    address: { line1: '12 MG Road', line2: 'Flat 4B', city: 'Bengaluru', state: 'Karnataka', pincode: '560001', country: 'India' },
+    permanent: { line1: '7 Hill Road', line2: '', city: 'Ranchi', state: 'Jharkhand', pincode: '834001', country: 'India' },
+    links: { linkedin: 'https://linkedin.com/in/aarav-test', github: 'https://github.com/aarav-test', portfolio: '' },
+    india: { totalExperience: '3', currentCtc: '1200000', noticePeriodDays: '30', currentLocation: 'Bengaluru', preferredLocations: 'Pune', pan: '', tenth: '92', twelfth: '88' },
+    presets: { india: { authorized: 'yes', sponsorship: 'no', relocate: 'yes', expectedSalary: '1800000', visaStatus: '' },
+               abroad: { authorized: 'no', sponsorship: 'yes', relocate: 'yes', expectedSalary: '120000', visaStatus: 'None' } },
+    activePreset: 'india',
+    eeo: { veteran: 'no', disability: 'decline', hispanic: 'no', race: 'Asian' },
+    other: { howHeard: 'LinkedIn', travel: 'yes', skills: 'JavaScript, Python, SQL', dateFormat: 'DD/MM/YYYY' },
+    work: [
+      { company: 'Infosys', title: 'Software Engineer', location: 'Bengaluru', start: '2022-07', end: '', current: true, description: 'Built web apps.' },
+      { company: 'TCS', title: 'Intern', location: 'Pune', start: '2021-01', end: '2021-06', current: false, description: 'Internship.' },
+    ],
+    education: [{ school: 'VIT University', degree: 'Bachelor of Technology', field: 'Computer Science', start: '2018-07', end: '2022-05', grade: '8.6' }],
+    answers: [{ q: 'Why do you want to join our company?', a: 'I like the products you build.' }],
+    resume: null,
+  };
+</script>
+</head>
+<body>
+<h1>Filler test page</h1>
+<button id="run">Run Filler</button>
+<div id="results"></div>
+
+<section id="india">
+  <h2>Generic Indian portal</h2>
+  <div class="row"><label for="fn">Full Name *</label> <input id="fn" name="fullname" required></div>
+  <div class="row"><label>Father's Name <input name="f1"></label></div>
+  <div class="row"><span>Email ID</span> <input name="mail" type="email"></div>
+  <div class="row"><label for="mob">Mobile No.</label> <input id="mob" maxlength="10"></div>
+  <div class="row"><label for="dob">Date of Birth</label> <input id="dob" placeholder="DD/MM/YYYY"></div>
+  <div class="row"><label for="dob2">Birth date</label> <input id="dob2" type="date"></div>
+  <fieldset><legend>Gender</legend>
+    <label><input type="radio" name="g" value="M"> Male</label>
+    <label><input type="radio" name="g" value="F"> Female</label>
+  </fieldset>
+  <div class="row"><label for="st">State</label>
+    <select id="st"><option>Select</option><option>Maharashtra</option><option>Karnataka</option><option>Tamil Nadu</option></select></div>
+  <div class="row"><label for="pin">Pincode</label> <input id="pin"></div>
+  <div class="row"><label for="cctc">Current CTC (in INR)</label> <input id="cctc" type="number"></div>
+  <div class="row"><label for="ectc">Expected CTC</label> <input id="ectc"></div>
+  <div class="row"><label for="np">Notice Period</label>
+    <select id="np"><option value="">-- Select --</option><option>Immediate</option><option>15 Days</option><option>1 Month</option><option>2 Months</option><option>3 Months</option></select></div>
+  <div class="row"><label for="tp">10th Percentage</label> <input id="tp"></div>
+  <div class="row"><label for="tw">12th Percentage</label> <input id="tw"></div>
+  <div class="row"><label for="col">College Name</label> <input id="col"></div>
+  <div class="row"><label for="gy">Year of Passing</label> <select id="gy"><option>Select</option><option>2021</option><option>2022</option><option>2023</option></select></div>
+  <div class="row"><label for="spon">Will you require visa sponsorship?</label>
+    <select id="spon"><option>Select</option><option>Yes</option><option>No</option></select></div>
+  <div class="row"><label for="why">Why do you want to join our company? *</label><br><textarea id="why" required></textarea></div>
+  <div class="row"><label for="unk">Tell us about a hobby *</label> <input id="unk" required></div>
+  <div class="row"><label><input type="checkbox" id="agree"> I agree to the terms and privacy policy</label></div>
+  <div class="row"><label for="pre">Name (prefilled - must NOT change)</label> <input id="pre" value="Keep me"></div>
+</section>
+
+<section id="addr">
+  <h2>Current Address</h2>
+  <div class="row"><label for="ca">Address</label> <textarea id="ca"></textarea></div>
+  <div class="row"><label for="cc">City</label> <input id="cc"></div>
+  <h2>Permanent Address</h2>
+  <div class="row"><label for="pa">Address Line 1</label> <input id="pa"></div>
+  <div class="row"><label for="pc">City</label> <input id="pc"></div>
+  <div class="row"><label for="ps">State</label> <select id="ps"><option>Select</option><option>Jharkhand</option><option>Karnataka</option></select></div>
+  <div class="row"><label for="pp">Pincode</label> <input id="pp"></div>
+  <h2>More details</h2>
+  <div class="row"><label for="pa2">Permanent Address</label> <textarea id="pa2"></textarea></div>
+  <div class="row"><label for="pl">Preferred Location</label> <select id="pl"><option>Select</option><option>Pune</option><option>Hyderabad</option><option>Bangalore</option></select></div>
+  <div class="row"><label for="pl2">Preferred Locations</label> <input id="pl2"></div>
+  <div class="row"><label for="hs">Higher Secondary School Percentage</label> <input id="hs"></div>
+</section>
+
+<section id="rs">
+  <h2>Search-style dropdowns (react-select mock)</h2>
+  <div id="rsList"></div>
+</section>
+<script>
+  // Like react-select: opens on mousedown, filters while typing, Enter picks the first option,
+  // and the chosen value sits beside an input that goes empty again.
+  [['Gender Identity', 'Female|Male|Non-binary'],
+   ['Are you legally authorized to work in the country where this job is located?', 'Yes|No'],
+   ['Protected Veteran Status', 'I identify as a protected veteran|I am not a protected veteran|I decline to answer'],
+   ['How many years of full-time professional experience do you have?', '5-7 years|0-2 years|3-4 years'],
+   ['Are you comfortable with 1 year contract?', 'Yes|No'],
+   ['Do you require relocation assistance?', 'Yes|No'],
+   ['Please select all the languages you speak fluently.', 'French|English|Hindi', true],
+  ].forEach(([q, opts, multi], i) => {
+    const d = document.createElement('div');
+    d.className = 'row';
+    d.innerHTML = '<label for="rs' + i + '"></label><div class="select__control"><span class="vals"></span><input id="rs' + i + '" role="combobox" aria-autocomplete="list"></div>';
+    d.querySelector('label').textContent = q;
+    document.getElementById('rsList').append(d);
+    const inp = d.querySelector('input'), vals = d.querySelector('.vals');
+    let menu = null;
+    const close = () => { if (menu) menu.remove(); menu = null; inp.removeAttribute('aria-controls'); };
+    const pick = (t) => {
+      if (!multi) vals.innerHTML = '';
+      const s = document.createElement('span');
+      s.className = multi ? 'select__multi-value' : 'select__single-value';
+      s.textContent = t; vals.append(s); inp.value = ''; close();
+    };
+    const open = () => {
+      close();
+      menu = document.createElement('div'); menu.id = 'rsm' + i; menu.setAttribute('role', 'listbox');
+      opts.split('|').filter((o) => o.toLowerCase().includes(inp.value.toLowerCase())).forEach((o) => {
+        const e = document.createElement('div'); e.setAttribute('role', 'option'); e.textContent = o;
+        e.addEventListener('click', () => pick(o)); menu.append(e);
+      });
+      d.append(menu); inp.setAttribute('aria-controls', menu.id);
+    };
+    inp.addEventListener('mousedown', open);
+    inp.addEventListener('input', open);
+    inp.addEventListener('blur', () => setTimeout(close, 50));
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && menu && menu.firstChild) pick(menu.firstChild.textContent);
+      if (e.key === 'Escape') close();
+    });
+  });
+</script>
+
+<section id="wd">
+  <h2>Workday-style mock</h2>
+  <div data-automation-id="formField-legalNameSection_firstName"><label for="w-fn">First Name<abbr title="required">*</abbr></label><div><input id="w-fn" type="text"></div></div>
+  <div data-automation-id="formField-legalNameSection_lastName"><label for="w-ln">Last Name</label><div><input id="w-ln" type="text"></div></div>
+  <div data-automation-id="formField-countryRegion"><label id="lbl-c">Country</label>
+    <div><button type="button" aria-haspopup="listbox" aria-labelledby="lbl-c" data-options="Select One|United States of America|India|Germany" class="wd-dd">Select One</button></div></div>
+  <div data-automation-id="formField-phoneType"><label id="lbl-pt">Phone Device Type</label>
+    <div><button type="button" aria-haspopup="listbox" aria-labelledby="lbl-pt" data-options="Select One|Landline|Mobile" class="wd-dd">Select One</button></div></div>
+  <fieldset data-automation-id="formField-previousWorker"><legend>Have you previously worked for this company?</legend>
+    <label><input type="radio" name="pw"> Yes</label><label><input type="radio" name="pw"> No</label></fieldset>
+  <div data-automation-id="formField-veteranStatus"><label id="lbl-v">Veteran Status</label>
+    <div><button type="button" aria-haspopup="listbox" aria-labelledby="lbl-v" class="wd-dd"
+      data-options="Select One|I am a protected veteran|I am not a protected veteran|I do not wish to self-identify">Select One</button></div></div>
+  <div data-automation-id="formField-disability"><label id="lbl-d">Disability</label>
+    <div><button type="button" aria-haspopup="listbox" aria-labelledby="lbl-d" class="wd-dd"
+      data-options="Select One|Yes, I have a disability|No, I do not have a disability|I do not want to answer">Select One</button></div></div>
+  <div data-automation-id="formField-auth"><label id="lbl-s">Will you now or in the future require sponsorship for employment visa status (e.g., H-1B visa status)?</label>
+    <div><button type="button" aria-haspopup="listbox" aria-labelledby="lbl-s" class="wd-dd" data-options="Select One|Yes|No">Select One</button></div></div>
+
+  <div id="workSection">
+    <h3>Work Experience</h3>
+    <div id="workList"></div>
+    <button type="button" data-automation-id="Add" id="addWork">Add</button>
+  </div>
+</section>
+
+<script>
+  // Mock Workday dropdown behaviour
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.wd-dd');
+    document.querySelectorAll('[role=listbox].mock').forEach((l) => { if (!b) l.remove(); });
+    if (!b) return;
+    document.querySelectorAll('[role=listbox].mock').forEach((l) => l.remove());
+    const lb = document.createElement('div');
+    lb.setAttribute('role', 'listbox'); lb.className = 'mock';
+    b.dataset.options.split('|').forEach((t) => {
+      const o = document.createElement('div');
+      o.setAttribute('role', 'option'); o.textContent = t;
+      o.addEventListener('click', (ev) => { ev.stopPropagation(); b.textContent = t; lb.remove(); });
+      lb.appendChild(o);
+    });
+    b.after(lb);
+  });
+  let n = 0;
+  document.getElementById('addWork').addEventListener('click', () => {
+    n++;
+    const d = document.createElement('div');
+    d.setAttribute('role', 'group');
+    d.innerHTML = `<h4>Work Experience ${n}</h4>
+      <div data-automation-id="formField-jobTitle"><label for="jt${n}">Job Title</label><div><input id="jt${n}"></div></div>
+      <div data-automation-id="formField-companyName"><label for="co${n}">Company</label><div><input id="co${n}"></div></div>
+      <div data-automation-id="formField-currentlyWorkHere"><label for="cw${n}">I currently work here</label><div><input type="checkbox" id="cw${n}"></div></div>
+      <div data-automation-id="formField-startDate"><label>From</label><div>
+        <input data-automation-id="dateSectionMonth-input" aria-label="Month" maxlength="2" size="2">
+        <input data-automation-id="dateSectionYear-input" aria-label="Year" maxlength="4" size="4"></div></div>`;
+    document.getElementById('workList').appendChild(d);
+    document.getElementById('addWork').textContent = 'Add Another';
+  });
+
+  document.getElementById('run').onclick = async () => {
+    const r = await FF.run('fill');
+    const v = (id) => { const e = document.getElementById(id); return e.type === 'checkbox' ? e.checked : e.value; };
+    const ids = ['fn','mob','dob','dob2','st','pin','cctc','ectc','np','tp','tw','col','gy','spon','why','unk','pre','agree','w-fn','w-ln'];
+    const out = { stats: r };
+    ids.forEach((i) => out[i] = v(i));
+    out.father = document.querySelector('[name=f1]').value;
+    out.mail = document.querySelector('[name=mail]').value;
+    out.gender = [...document.querySelectorAll('[name=g]')].find((x) => x.checked)?.value;
+    out.prevWorker = [...document.querySelectorAll('[name=pw]')].findIndex((x) => x.checked);
+    out.dropdowns = [...document.querySelectorAll('.wd-dd')].map((b) => b.textContent);
+    out.work = [...document.querySelectorAll('#workList [role=group]')].map((g) => [...g.querySelectorAll('input')].map((i) => i.type === 'checkbox' ? i.checked : i.value));
+    document.getElementById('results').textContent = JSON.stringify(out, null, 2);
+  };
+</script>
+<script src="../content/dictionary.js"></script>
+<script src="../content/core.js"></script>
+<script src="../content/dates.js"></script><script src="../content/fill.js"></script>
+<script src="../content/workday.js"></script>
+<script src="../content/main.js"></script>
+</body>
+</html>

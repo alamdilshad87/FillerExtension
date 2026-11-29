@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Profile page test (storage kept in memory)</title>
+<script>
+  // ?partial starts with a half-filled profile, ?removed with education deleted on purpose
+  const store = location.search === '?partial' ? { profile: { personal: { firstName: 'Typed', email: 'typed@example.com' }, work: [], education: [] } }
+    : location.search === '?removed' ? { profile: { starterLoaded: true, personal: { firstName: 'Typed' }, work: [], education: [] } } : {};
+  window.chrome = window.chrome || {};
+  chrome.storage = { local: { get: async (k) => structuredClone({ [k]: store[k] }), set: async (o) => Object.assign(store, structuredClone(o)) } };
+  chrome.runtime = { getURL: (p) => '/' + p };
+  window.__store = store;
+  fetch('/profile/profile.html').then((r) => r.text()).then((h) => {
+    const d = new DOMParser().parseFromString(h, 'text/html');
+    document.body.append(...[...d.body.children].filter((n) => n.tagName !== 'SCRIPT'));
+    for (const [t, p] of [['link', { rel: 'stylesheet', href: '/profile/profile.css' }], ['script', { src: '/shared/starter.js', async: false }], ['script', { src: '/profile/profile.js', async: false }]])
+      document.head.append(Object.assign(document.createElement(t), p));
+  });
+</script>
+<body></body>

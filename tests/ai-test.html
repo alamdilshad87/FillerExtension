@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>AI panel test (stand-in model)</title>
+<form>
+  <p><label for="a">Tell us about a project you are proud of</label><br><textarea id="a"></textarea></p>
+  <p><label for="b">Describe a time you sold to a large customer</label><br><textarea id="b"></textarea></p>
+  <p><label for="c">Describe a hard bug you fixed</label><br><textarea id="c">My own text</textarea></p>
+  <p><label for="d">Please describe any visa sponsorship you need</label><br><textarea id="d"></textarea></p>
+  <p><label for="e">How many years of experience do you have in sales?</label><br><input id="e"></p>
+  <p><label for="f">What excites you about backend systems?</label><br><input id="f" maxlength="40"></p>
+</form>
+<div id="panel"></div>
+<script>
+  window.__calls = [];
+  window.LanguageModel = {
+    availability: async () => window.__avail || 'available',
+    create: async (o) => { window.__system = o.initialPrompts[0].content; return {
+      destroy() {}, clone: async () => ({ destroy() {}, prompt: async (t, opt) => {
+        window.__calls.push(t);
+        if (!opt.responseConstraint) throw new Error('no schema');
+        return JSON.stringify(/sold/.test(t) ? { enoughFacts: false, answer: '' }
+          : { enoughFacts: true, answer: 'I built Keel, a key-value store that does 5,300 ops/s and has 99999 users.' });
+      } }) }; },
+  };
+  fetch('/my-profile-import.json').then((r) => r.json()).then(async (p) => {
+    window.__FF_TEST_PROFILE__ = p;
+    window.chrome = window.chrome || {};
+    chrome.storage = { local: { get: async () => ({ profile: p }) } };
+    chrome.tabs = { query: async () => [{ id: 1 }] };
+    chrome.runtime = { sendMessage: async (m) => FF.run(m.cmd, m.arg) };
+    const load = (src) => new Promise((ok) => { const s = document.createElement('script'); s.src = src; s.onload = ok; document.head.append(s); });
+    for (const f of ['dictionary', 'core', 'fill', 'workday', 'main']) await load(`/content/${f}.js`);
+    const d = new DOMParser().parseFromString(await (await fetch('/ai/panel.html')).text(), 'text/html');
+    document.getElementById('panel').append(...[...d.body.children].filter((n) => n.tagName !== 'SCRIPT'));
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/ai/panel.css' }));
+    await load('/ai/panel.js');
+    window.__ready = true;
+  });
+</script>
