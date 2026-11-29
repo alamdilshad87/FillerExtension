@@ -428,4 +428,122 @@
     return { ok: false };
   }
 
+  // ---- resume upload ----
+  const uploaded = new WeakSet();
+  async function uploadResume(el, profile) {
+    const r = profile.resume;
+    if (!profile.other || profile.other.attachResume !== 'yes') return null; // you upload the version made for each job
+    if (!r || !r.dataUrl || uploaded.has(el) || (el.files && el.files.length)) return null;
+    const near = `${FF.labelOf(el).text} ${(el.closest('[data-automation-id^="formField"], section, fieldset') || el.parentElement || {}).innerText || ''} ${el.accept || ''}`.toLowerCase();
+    if (/cover letter|photo|picture|image|transcript|certificate|signature/.test(near) && !/resume|cv/.test(near)) return null;
+    const isWorkday = !!document.querySelector('[data-automation-id="file-upload-input-ref"]');
+    if (!/resume|cv|curriculum|pdf|upload|attach/.test(near) && !isWorkday) return null;
+    // A file name is already shown on the page: leave that resume alone.
+    if (document.querySelector('[data-automation-id="file-upload-item"]') || /[\w)\]-]\.(pdf|docx?)\b/i.test(document.body.innerText)) return null;
+    const blob = await (await fetch(r.dataUrl)).blob();
+    const file = new File([blob], r.name || 'resume.pdf', { type: r.type || blob.type || 'application/pdf' });
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    el.files = dt.files;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    uploaded.add(el);
+    return true;
+  }
+
+  // Workday reads your resume and sometimes guesses wrong (M.Tech for B.Tech). Degree and dates only.
+  function disagrees(ctl, field, entry, profile, label) {
+    if (!/^(e\.(degree|from|to)|w\.(from|to)|phoneCode)$/.test(field.key)) return null;
+    const want = field.get(profile, FF.buildCtx(profile, entry), ctl.el, label);
+    const now = FF.currentText(ctl);
+    if (!want || !String(want)) return null;
+    if (field.key === 'e.degree') return FF.pickOption([now], want, 'choice') < 0 ? `Degree says "${now}", your profile says "${want[0]}"` : null;
+    if (field.key === 'phoneCode') {
+      const digits = (s) => String(s).replace(/\D/g, '');
+      return digits(now) && digits(want[0]) && digits(now) !== digits(want[0]) ? `Country code is ${now}, your profile says ${want[0]}` : null;
+    }
+    const seg = FF.dateSegment(ctl.el);
+    const [y, m] = String(want).split('-');
+    const part = seg === 'year' ? y : seg === 'month' ? m : null;
+    return part && Number(part) !== Number(now) ? `${label.raw || 'Date'}: ${seg} is ${now}, your profile says ${part}` : null;
+  }
+
+  // Main pass over the page.
+  FF.fillPage = async (profile, { countMiss = true } = {}) => {
+    const stats = { ok: 0, check: 0, miss: 0, kept: 0, wrong: [], why: [] };
+    const controls = FF.collectControls();
+    FF.hasInternships = FF.sectionTitles().some((t) => t.type === 'internship');
+    const blocks = FF.findBlocks(controls);
+    let resumeDone = false;
+
+    for (const ctl of controls) {
+      try {
+        if (!ctl.el.isConnected) continue;
+
+        if (ctl.type === 'file') {
+          if (resumeDone) continue;
+          const r = await uploadResume(ctl.el, profile);
+          if (r) { resumeDone = true; stats.check++; FF.mark(ctl.el, 'check'); }
+          continue;
+        }
+
+        let label;
+        if (ctl.type === 'radio') {
+          const info = radioInfo(ctl.els);
+          label = info.label;
+          ctl.options = info.options;
+        } else {
+          label = FF.labelOf(ctl.el);
+        }
+        const entry = FF.entryContext(ctl.el);
+        if (entry && entry.key) entry.index = FF.resolveEntry(entry, profile, blocks);
+        const required = label.starred || FF.isRequired(ctl.el, label.raw);
+        let field = FF.matchField(label, entry);
+        let value;
+
+        if (field && field.kind === 'skip') continue;
+        if (field && field.kind === 'flag') {
+          if (ctl.type === 'checkbox' && !ctl.el.checked) FF.mark(ctl.el, 'check');
+          continue;
+        }
+        if (ctl.type === 'checkbox' && (!field || field.kind !== 'bool')) continue;
+        if (!isEmpty(ctl)) { // never overwrite what's already there, but say so if your profile disagrees
+          if (field && ctl.type !== 'checkbox') stats.kept++;
+          const w = countMiss && field && disagrees(ctl, field, entry, profile, label);
+          if (w) { stats.wrong.push(w); FF.mark(ctl.el, 'miss'); }
+          continue;
+        }
+
+        if (field) {
+          const c = FF.buildCtx(profile, entry);
+          value = field.get(profile, c, ctl.el, label);
+        }
+        if (!field || value == null || value === '' || (Array.isArray(value) && !value.filter(Boolean).length)) {
+          const ans = FF.findAnswer(label.raw, profile.answers);
+          if (ans) {
+            field = { key: 'answer', kind: ctl.type === 'text' ? 'text' : 'choice', check: true };
+            value = ans.a;
+          } else {
+            if (countMiss && required && ctl.type !== 'checkbox') { stats.miss++; stats.why.push(`${label.raw.slice(0, 60) || '(no question text found)'}: ${field ? 'empty in your profile' : 'I don\'t know this question'}`); FF.mark(ctl.el, 'miss'); }
+            continue;
+          }
+        }
+
+        const res = await applyValue(ctl, field, value, label, profile, entry);
+        if (res.ok) {
+          const st = res.sure ? 'ok' : 'check';
+          stats[st]++;
+          FF.mark(ctl.el, st);
+        } else if (!res.skip && countMiss && required) {
+          stats.miss++;
+          stats.why.push(`${label.raw.slice(0, 60)}: ${res.why || 'could not be filled'}`);
+          FF.mark(ctl.el, 'miss');
+        }
+      } catch (e) {
+        console.warn('[Filler] field error', e);
+      }
+    }
+    return stats;
+  };
+
 })();
