@@ -546,4 +546,63 @@
     return stats;
   };
 
+  // ---- AI drafts: long questions nothing else can answer ----
+  // Facts about you must come from your profile or from you, never from the AI.
+  const NO_AI = /salary|\bctc\b|compensation|\bpay\b|visa|sponsor|authori[sz]|permit|citizen|nationalit|passport|disab|medical|health|accommodat|adjustment|veteran|military|gender|\brace\b|ethnic|religio|\bcaste\b|orientation|pronoun|criminal|convict|arrest|lawsuit|relative|family|\bage\b|birth|notice period|signature|full name|reference|how many|years of|number of|if (yes|other|you (selected|answered))|government|agreement|password/;
+  const drafts = new Map();
+  let nextId = 1;
+  FF.openQuestions = (profile) => {
+    drafts.clear();
+    const out = [];
+    for (const ctl of FF.collectControls()) {
+      if (ctl.type !== 'text' || !['', 'text', 'textarea'].includes(ctl.el.getAttribute('type') || (ctl.el.tagName === 'TEXTAREA' ? 'textarea' : ''))) continue;
+      if (!isEmpty(ctl)) continue;
+      const label = FF.labelOf(ctl.el);
+      if (label.raw.length < 15 || NO_AI.test(label.text)) continue;
+      if (ctl.el.tagName !== 'TEXTAREA' && !/\?|^(describe|tell|explain|share|why|what|how)\b/.test(label.text)) continue;
+      if (FF.matchField(label, FF.entryContext(ctl.el)) || FF.findAnswer(label.raw, profile.answers)) continue;
+      const id = nextId++;
+      drafts.set(id, { el: ctl.el, last: '' });
+      out.push({ id, q: label.raw, max: ctl.el.maxLength > 0 ? ctl.el.maxLength : 0 });
+    }
+    return out;
+  };
+  FF.insertDraft = ({ id, text }) => {
+    const d = drafts.get(id);
+    if (!d || !d.el.isConnected) return { error: 'The page changed. Find the questions again.' };
+    if (d.el.value.trim() && d.el.value !== d.last) return { error: 'That box already has your own text, so I left it alone.' };
+    if (d.el.maxLength > 0 && text.length > d.el.maxLength) return { error: `Too long: this box allows ${d.el.maxLength} characters.` };
+    FF.setValue(d.el, text);
+    d.last = d.el.value;
+    FF.mark(d.el, 'check');
+    d.el.scrollIntoView({ block: 'center' });
+    return { ok: true };
+  };
+
+  // Collect answers you typed for questions the profile doesn't cover (for the answer bank).
+  FF.collectAnswers = () => {
+    const out = [];
+    for (const ctl of FF.collectControls()) {
+      if (ctl.type === 'file' || ctl.type === 'checkbox') continue;
+      let label, val = '';
+      if (ctl.type === 'radio') {
+        const info = radioInfo(ctl.els);
+        label = info.label;
+        const i = ctl.els.findIndex((r) => r.checked);
+        if (i >= 0) val = info.options[i];
+      } else {
+        label = FF.labelOf(ctl.el);
+        if (ctl.type === 'select') { const o = ctl.el.options[ctl.el.selectedIndex]; val = o && !FF.isPlaceholder(o.text) ? o.text : ''; }
+        else if (ctl.type === 'listbox') { const t = (ctl.el.innerText || '').trim(); val = FF.isPlaceholder(t) ? '' : t; }
+        else val = ctl.el.value;
+      }
+      val = String(val || '').trim();
+      if (!val || label.raw.length < 4) continue;
+      if (FF.dateSegment(ctl.el)) continue;
+      const f = FF.matchField(label, FF.entryContext(ctl.el));
+      if (f && !f.ask) continue; // already covered by your profile
+      out.push({ q: label.raw, a: val });
+    }
+    return out;
+  };
 })();
