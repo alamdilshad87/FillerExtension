@@ -265,4 +265,167 @@
     return false;
   }
 
+  // Value for a field definition, adapted to the kind of control.
+  async function applyValue(ctl, field, value, label, profile, entry) {
+    const el = ctl.el;
+    const kind = field.kind;
+    let sure = !field.check;
+
+    // ---- dates ----
+    if (kind === 'date' || kind === 'month' || kind === 'year') {
+      const iso = String(value);
+      if (ctl.type === 'text') {
+        const seg = FF.dateSegment(el);
+        const [y, m, d] = iso.split('-');
+        if (seg) {
+          return { ok: await setDatePart(el, seg === 'month' ? m : seg === 'day' ? (d || '01') : y), sure };
+        }
+        if (isPicker(el) && el.type !== 'date' && el.type !== 'month') {
+          if (!el.readOnly && await typeDate(el, iso)) return { ok: true, sure };
+          if (await FF.pickDate(el, iso)) return { ok: true, sure };
+          if (el.readOnly) return { ok: false, why: 'pick this date by hand' };
+        }
+        if ((kind === 'year' && !/\bdate\b/.test(label.text)) || /^\s*yyyy\s*$/i.test(el.placeholder || '') || el.maxLength === 4) {
+          FF.setValue(el, y);
+          return { ok: true, sure };
+        }
+        const f = FF.formatDate(iso, el, label.text, profile.other && profile.other.dateFormat);
+        FF.setValue(el, f.value);
+        return { ok: true, sure: sure && f.sure };
+      }
+      if (ctl.type === 'select') {
+        const texts = [...el.options].map((o) => o.text);
+        const idx = kind === 'year' ? FF.pickYear(texts, iso)
+          : FF.pickOption(texts, FF.datePartCands(iso, FF.selectDatePart(texts) || 'year'), 'choice');
+        if (idx < 0) return { ok: false };
+        FF.setValue(el, el.options[idx].value);
+        return { ok: true, sure };
+      }
+      value = iso;
+    }
+
+    // ---- free text ----
+    if (ctl.type === 'text') {
+      let v = value;
+      if (Array.isArray(v)) v = v[0];
+      if (el.type === 'date' && !/^\d{4}-\d\d-\d\d$/.test(v)) return { ok: false }; // e.g. "Immediate" in a date picker
+      if (kind === 'skills' && Array.isArray(profile.other.skills)) v = profile.other.skills.join(', ');
+      if (el.type === 'number') {
+        v = String(v).replace(/[^0-9.]/g, '');
+        if (!v) return { ok: false }; // e.g. "Negotiable" in a numbers-only box
+      }
+      if (kind === 'eeo' && v === 'decline') v = 'Prefer not to say';
+      if (kind === 'long' && el.maxLength > 0 && String(v).length > el.maxLength) return { ok: false };
+      if (kind === 'yesno' || kind === 'eeo') v = String(v).replace(/^./, (c) => c.toUpperCase());
+      FF.setValue(el, String(v));
+      return { ok: !!el.value, sure };
+    }
+
+    // ---- native dropdown ----
+    if (ctl.type === 'select') {
+      const texts = [...el.options].map((o) => o.text);
+      const idx = FF.pickOption(texts, value, kind);
+      if (idx < 0) return { ok: false };
+      FF.setValue(el, el.options[idx].value);
+      return { ok: true, sure };
+    }
+
+    // ---- radio buttons ----
+    if (ctl.type === 'radio') {
+      const idx = FF.pickOption(ctl.options, value, kind);
+      if (idx < 0) return { ok: false };
+      const r = ctl.els[idx];
+      r.click();
+      if (!r.checked) FF.realClick(r.closest('label') || r);
+      return { ok: true, sure };
+    }
+
+    // ---- checkbox (only "I currently work here"-type booleans) ----
+    if (ctl.type === 'checkbox') {
+      if (kind !== 'bool') return { ok: false };
+      if (!!value === el.checked) return { ok: false, skip: true }; // already right, nothing to report
+      el.click();
+      return { ok: el.checked === !!value, sure };
+    }
+
+    if (ctl.type === 'listbox' || ctl.type === 'combo') await beforeOpen(el);
+
+    // ---- custom dropdown (Workday "Select One" buttons, ARIA comboboxes) ----
+    if (ctl.type === 'listbox') {
+      const opts = await openList(el);
+      if (!opts.length) return { ok: false, why: 'the list did not open' };
+      const idx = FF.pickOption(opts.map(textOf), value, kind);
+      if (idx < 0) { FF.key(document.activeElement || el, 'Escape'); await closeList(el); return { ok: false, why: `no option fits your answer (${opts.map(textOf).filter((t) => !FF.isPlaceholder(t)).slice(0, 4).join(' / ')})` }; }
+      if (await chooseOption(opts[idx], () => !isEmpty(ctl))) return { ok: true, sure };
+      await closeList(el);
+      return { ok: false, why: 'the option could not be clicked' };
+    }
+
+    // ---- type-ahead / searchable prompt (Workday school, field of study, skills, react-select) ----
+    if (ctl.type === 'combo') {
+      if (isPrompt(el) && !['skills', 'yesno', 'eeo', 'years', 'year', 'long'].includes(kind)) {
+        if (await searchPrompt(el, value)) return { ok: true, sure };
+        return { ok: false };
+      }
+      if (kind !== 'skills') {
+        // Look at the full list first: typing "male" would also leave "Female" in a filtered list.
+        FF.realClick(el);
+        FF.focus(el);
+        await FF.sleep(300);
+        if (!optionsFor(el).length) { FF.key(el, 'ArrowDown'); await FF.sleep(300); }
+        const all = optionsFor(el);
+        const i = FF.pickOption(all.map((o) => o.innerText || o.textContent), value, kind);
+        const hit = i >= 0 ? all[i] : el.readOnly ? await scrollFind(el, value, kind) : null;
+        if (hit) {
+          if (await chooseOption(hit, () => !isEmpty(ctl))) { await closeList(el); return { ok: true, sure }; } // lists for several answers stay open
+          await closeList(el);
+          return { ok: false, why: 'the option could not be clicked' };
+        }
+        if (el.readOnly) {
+          await closeList(el);
+          return { ok: false, why: all.length ? `no option fits your answer (${all.map(textOf).slice(0, 4).join(' / ')})` : 'the list did not open' };
+        }
+        // Fixed answers are never typed in: leave the question for you.
+        if (['yesno', 'eeo', 'years', 'year', 'long'].includes(kind)) { FF.key(el, 'Escape'); FF.blur(el); return { ok: false }; }
+      }
+      const vals = kind === 'skills'
+        ? (Array.isArray(value) ? value : String(value).split(',')).map((s) => s.trim()).filter(Boolean).slice(0, 10)
+        : (Array.isArray(value) ? value : [value]).filter(Boolean).slice(0, 4);
+      let any = false;
+      if (isPrompt(el)) {
+        for (const v of vals) any = (await searchPrompt(el, v)) || any;
+        return { ok: any, sure: false };
+      }
+      for (const v of vals) {
+        FF.typeValue(el, String(v));
+        await FF.sleep(250);
+        // Enter starts a Workday search, but in other lists it would pick the first option blindly.
+        if (!optionsFor(el).length) FF.key(el, 'Enter');
+        await FF.sleep(900);
+        const opts = optionsFor(el);
+        const idx = FF.pickOption(opts.map((o) => o.innerText || o.textContent), v, 'choice');
+        if (idx >= 0) {
+          const box = FF.selectBox(el), before = chosen(el);
+          FF.realClick(opts[idx]);
+          await FF.sleep(400);
+          // Believe it only when the box shows a choice.
+          for (let t = 0; box && kind !== 'skills' && t < 8 && chosen(el) === before; t++) await FF.sleep(100);
+          if (!box || kind === 'skills' || chosen(el) !== before) any = true;
+          if (any && kind !== 'skills') break; // one answer is enough, the others are second choices
+        }
+        else if (kind === 'skills') { FF.typeValue(el, ''); }
+      }
+      if (kind === 'skills') return { ok: any, sure: false };
+      if (any) { await closeList(el); return { ok: true, sure }; }
+      await closeList(el);
+      FF.blur(el);
+      await FF.sleep(200);
+      // Boxes that accept free text keep it; real dropdowns drop it again.
+      if (el.type === 'search' && FF.selectBox(el) && !chosen(el) && el.value) FF.typeValue(el, ''); // typed text only, nothing chosen
+      return isEmpty(ctl) ? { ok: false, why: 'your answer is not in the list' } : { ok: true, sure: false };
+    }
+
+    return { ok: false };
+  }
+
 })();
