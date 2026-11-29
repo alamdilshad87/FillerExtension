@@ -1,0 +1,15 @@
+body { margin: 0; padding: 14px; font: 14px/1.45 system-ui, sans-serif; color: #111827; }
+h1 { font-size: 17px; margin: 0 0 4px; }
+.muted { color: #6b7280; font-size: 13px; margin: 0 0 12px; }
+#state { margin: 8px 0; }
+progress { width: 100%; }
+button { font: inherit; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; cursor: pointer; }
+button:hover { background: #f3f4f6; }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+#setup, #find { width: 100%; margin-bottom: 8px; }
+.card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; margin-top: 10px; }
+.card p { margin: 0 0 8px; font-weight: 600; overflow-wrap: anywhere; }
+.card textarea { width: 100%; box-sizing: border-box; min-height: 130px; font: inherit; padding: 8px; border: 1px solid #d1d5db; border-radius: 8px; }
+.card .note { font-size: 13px; color: #854d0e; margin: 6px 0; }
+.card .row { display: flex; gap: 8px; margin-top: 6px; }
