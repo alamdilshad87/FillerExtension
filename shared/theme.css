@@ -1,0 +1,58 @@
+/* Bharo looks like an answer sheet. What is printed on the sheet is rose; what you wrote is ballpoint blue.
+   Bubbles say how far along something is: full, half, or empty. */
+:root {
+  color-scheme: light dark;
+  --paper: #fff; --sheet: #fbdfe6; --band: #f8c9d5; --rule: #cf5f7f; --print: #a31f4b;
+  --pen: #1b2f9f; --pen-dark: #12217a; --on-pen: #fff; --text: #2b2024; --soft: #6b565d;
+  --ok: #17693a; --check: #8a5200; --miss: #b3211a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #2c2125; --sheet: #1f171a; --band: #4a303a; --rule: #a8637a; --print: #f5a9bd;
+    --pen: #b9c6ff; --pen-dark: #d5ddff; --on-pen: #18204f; --text: #f7ecef; --soft: #c9b3ba;
+    --ok: #86d9a5; --check: #f0bd6a; --miss: #ff9d94;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 15px/1.45 Bahnschrift, "DIN Next", "Avenir Next", Roboto, "Noto Sans", sans-serif; color: var(--text); background: var(--paper); }
+h1, h2, h3, p, dl, dd, ul { margin: 0; padding: 0; }
+h1, h2, h3 { font-weight: 600; font-stretch: 88%; text-wrap: balance; }
+.brand { display: flex; align-items: center; gap: 9px; font-size: 20px; font-weight: 600; font-stretch: 88%; }
+.brand img { width: 28px; height: 28px; display: block; }
+.soft { color: var(--soft); }
+a { color: var(--pen); }
+
+button, .btn { font: inherit; padding: 8px 13px; border: 1px solid var(--pen); border-radius: 3px; background: var(--paper); color: var(--pen); cursor: pointer; }
+button:hover, .btn:hover { background: var(--sheet); }
+button:disabled { opacity: .6; cursor: default; }
+button.primary { background: var(--pen); color: var(--on-pen); font-weight: 600; }
+button.primary:hover:not(:disabled) { background: var(--pen-dark); }
+button.text { border: 0; background: none; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+button.text:hover { text-decoration-thickness: 2px; }
+button.danger { color: var(--miss); border-color: currentColor; }
+input, select, textarea { font: inherit; color: var(--pen); }
+input[type="checkbox"] { accent-color: var(--pen); width: 17px; height: 17px; margin: 0; }
+:focus-visible, .btn:focus-within { outline: 3px solid var(--pen); outline-offset: 2px; }
+
+.bubble { flex: none; display: inline-block; width: 15px; height: 15px; border: 2px solid currentColor; border-radius: 50%; }
+.bubble.full { background: currentColor; }
+.bubble.half { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.ok { color: var(--ok); } .check { color: var(--check); } .miss { color: var(--miss); }
+
+/* A choice made by filling in a bubble */
+.pick { border: 0; margin: 0; padding: 0; display: flex; align-items: center; gap: 18px; }
+.pick legend { float: left; padding: 0; margin-right: auto; }
+.pick label { display: flex; align-items: center; gap: 7px; padding: 5px 0; cursor: pointer; }
+.pick input { appearance: none; width: 19px; height: 19px; margin: 0; border: 2px solid var(--print); border-radius: 50%; }
+.pick input:checked { background: var(--pen); border-color: var(--pen); }
+.pick label:has(:checked) { color: var(--pen); font-weight: 600; }
+
+/* A box on the form: printed label, written answer */
+.field { display: block; position: relative; padding: 6px 11px 0; border: 1px solid var(--rule); background: var(--paper); color: var(--print); font-size: 13px; }
+.field input:not([type="checkbox"]), .field select, .field textarea { display: block; width: 100%; min-width: 0; padding: 2px 0 8px; border: 0; outline: 0; background: transparent; font-size: 16px; }
+.field select { margin-left: -4px; width: calc(100% + 4px); }
+.field select option { background: var(--paper); }
+.field textarea { min-height: 76px; resize: vertical; line-height: 1.45; }
+.field:focus-within { outline: 3px solid var(--pen); outline-offset: -2px; z-index: 1; }
+.field:has(:user-invalid)::after { content: "Check this"; position: absolute; right: 11px; top: 6px; color: var(--miss); font-weight: 600; }

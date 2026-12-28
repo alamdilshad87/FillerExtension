@@ -1,14 +1,16 @@
-# Filler — job application autofill (personal, offline, free)
+<img src="icons/logo.svg" width="72" alt="">
 
-A Chrome/Edge/Brave extension that fills job application forms (Workday + random career sites)
-from one profile stored **only in your browser**. It never clicks Submit/Next.
+# Bharo
 
-## Install (2 minutes)
+Fills job application forms in one click, from a profile kept only in your browser. "Bharo" is Hindi for "fill it in".
+Works in Chrome 116 or later, on Workday and other career sites. It never clicks Submit or Next. [Privacy policy](PRIVACY.md)
+
+## Install from this folder
 1. Open `chrome://extensions` (Edge: `edge://extensions`).
 2. Turn on **Developer mode** (top-right).
-3. Click **Load unpacked** → select this `Filler` folder.
-4. The profile page opens automatically. Fill it once (it auto-saves). Filler leaves resume uploads to you; to let it attach a saved one, switch on "Attach this saved resume to forms" under Other.
-5. Pin the extension (puzzle icon → pin "Filler").
+3. Click **Load unpacked** → select this folder, or `dist/bharo` after `node tools/build.mjs`.
+4. The profile page opens by itself. Agree to how your data is used, then fill it in once (it saves by itself). Bharo leaves resume uploads to you; to let it attach a saved one, switch on "Attach this saved resume to forms" under Other.
+5. Pin the extension (puzzle icon → pin "Bharo").
 
 After editing any file here, click the reload ↻ icon on the extension card.
 
@@ -18,10 +20,12 @@ After editing any file here, click the reload ↻ icon on the extension card.
 3. Click **Fill this page** or press **Alt+Shift+F**.
 4. Check the colours:
    - 🟩 green: filled
-   - 🟨 yellow: filled, please check (salary, notice period, sponsorship, dates, saved answers, consent boxes)
+   - 🟨 amber, dashed: filled, please check (salary, notice period, sponsorship, dates, saved answers, consent boxes)
    - 🟥 red: required field it couldn't fill, so do it yourself
+   Press Show in the message card to jump to those boxes.
+   If the form is embedded from another site, Bharo asks you to allow that site once.
 5. Click Next yourself. On Workday, press Fill again on each new step.
-6. If you typed answers to new questions, click **Save my answers from this page**. Next time the
+6. If you typed answers to new questions, click **Save the answers I typed here**. Next time the
    same question appears, it gets filled from your answer bank.
 
 ## AI drafts (optional, free, on your PC)
@@ -36,9 +40,14 @@ It only drafts long written answers, using only the facts in your profile. You r
 | `content/core.js` | Label detection, option matching (Male/Man/M, "I am not a protected veteran" → No), date formats, highlighting |
 | `content/fill.js` | Fills text, dropdowns, radios, custom dropdowns, type-ahead prompts, resume upload |
 | `content/dates.js` | Clicks through calendar popups (read-only date boxes) |
-| `shared/starter.js` | Default profile; loads `my-profile-import.json` once (raise `STARTER_VERSION` when you add new parts to it) |
+| `shared/theme.css` | Colours and controls shared by all Bharo pages (light and dark) |
+| `shared/starter.js` | Default profile, how complete it is; loads `my-profile-import.json` once (raise `STARTER_VERSION` when you add new parts to it) |
 | `content/workday.js` | Detects Workday, clicks "Add" for each entry: jobs, education, internships, projects, languages, self introduction, links |
 | `ai/` | Side panel that drafts long answers with Chrome's built-in AI |
+| `tools/build.mjs` | Makes the store zip in `dist/`; stops if your own details would end up in it |
+| `tools/store-images.mjs`, `tools/icons.mjs` | Make the store images and icons |
+| `store/LISTING.md` | Text and answers for the Chrome Web Store |
+| `tests/e2e.mjs` | Loads the built package into a throwaway Chrome and checks it like a new user (`node tests/e2e.mjs`) |
 | `tests/match-test.js` | Real form questions and expected answers (`node tests/match-test.js`) |
 | `tests/test.html` | Local test page (run `python -m http.server 8765` here, open `/tests/test.html`) |
 | `tests/all.html` | Runs every browser test page at once, about a minute (same server, open `/tests/all.html`) |
@@ -50,4 +59,4 @@ The `sections`, `universe`, `workday` and `ai` test pages read your own `my-prof
 Use **Export backup** on the profile page to make one.
 
 ## Backup
-Profile page → **Export backup** saves a JSON file. **Import backup** restores it (for example on a new PC).
+Profile page → Your data → **Export backup** saves a JSON file. **Import backup** restores it (for example on a new PC).

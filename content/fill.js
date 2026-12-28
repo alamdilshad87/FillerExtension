@@ -524,7 +524,7 @@
             field = { key: 'answer', kind: ctl.type === 'text' ? 'text' : 'choice', check: true };
             value = ans.a;
           } else {
-            if (countMiss && required && ctl.type !== 'checkbox') { stats.miss++; stats.why.push(`${label.raw.slice(0, 60) || '(no question text found)'}: ${field ? 'empty in your profile' : 'I don\'t know this question'}`); FF.mark(ctl.el, 'miss'); }
+            if (countMiss && required && ctl.type !== 'checkbox') { stats.miss++; stats.why.push(`${label.raw.slice(0, 60) || '(no question text found)'}: ${field ? 'empty in your profile, add it there' : 'new question, type this one yourself'}`); FF.mark(ctl.el, 'miss'); }
             continue;
           }
         }
@@ -540,7 +540,7 @@
           FF.mark(ctl.el, 'miss');
         }
       } catch (e) {
-        console.warn('[Filler] field error', e);
+        console.warn('[Bharo] field error', e);
       }
     }
     return stats;

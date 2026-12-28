@@ -1,61 +1,107 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Filler – My Profile</title>
+  <meta name="viewport" content="width=device-width">
+  <title>Bharo: my profile</title>
+  <link rel="icon" href="../icons/icon32.png">
+  <link rel="stylesheet" href="../shared/theme.css">
   <link rel="stylesheet" href="profile.css">
 </head>
 <body>
-  <header>
-    <h1>My Profile</h1>
-    <span id="saved"></span>
-    <div class="actions">
-      <button id="export">Export backup</button>
-      <label class="btn">Import backup<input type="file" id="import" accept=".json" hidden></label>
+  <aside>
+    <div class="brand"><img src="../icons/logo.svg" alt="">Bharo</div>
+    <p class="progress" id="percent"></p>
+    <nav id="nav" aria-label="Profile sections"></nav>
+  </aside>
+
+  <div id="page">
+    <header>
+      <h1>My profile</h1>
+      <p class="soft">Bharo copies these details into job forms. Leave a box empty and Bharo leaves it to you. Changes save as you type.</p>
+    </header>
+
+    <div id="missing" hidden></div>
+
+    <div data-slot="you"></div>
+
+    <section class="card">
+      <h2>Work experience</h2>
+      <p class="help">Most recent job first.</p>
+      <div id="work"></div>
+      <button class="add" data-list="work">Add a job</button>
+    </section>
+
+    <section class="card">
+      <h2>Education</h2>
+      <p class="help">Highest degree first.</p>
+      <div id="education"></div>
+      <button class="add" data-list="education">Add a degree or school</button>
+    </section>
+
+    <section class="card">
+      <h2>Projects</h2>
+      <p class="help">Best one first. Most forms only have room for a few.</p>
+      <div id="projects"></div>
+      <button class="add" data-list="projects">Add a project</button>
+    </section>
+
+    <section class="card">
+      <h2>Honours and awards</h2>
+      <div id="awards"></div>
+      <button class="add" data-list="awards">Add an award</button>
+    </section>
+
+    <div data-slot="answers"></div>
+
+    <section class="card">
+      <h2>Saved answers</h2>
+      <p class="help">Answers to questions that only some companies ask. Bharo uses them again when it sees the same question.</p>
+      <div id="answers"></div>
+      <button class="add" data-list="answers">Add an answer</button>
+    </section>
+
+    <div data-slot="rest"></div>
+
+    <section class="card">
+      <h2>Resume</h2>
+      <p class="help">Optional. Bharo only attaches it if you allow that in Preferences.</p>
+      <p id="resumeName"></p>
+      <div class="row">
+        <label class="btn">Choose a file<input type="file" id="resume" accept=".pdf,.doc,.docx" class="hide"></label>
+        <button id="resumeRemove">Remove file</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Your data</h2>
+      <p class="help">A backup is an ordinary file with everything on this page. Keep it somewhere private.</p>
+      <div class="row">
+        <button id="export">Export backup</button>
+        <label class="btn">Import backup<input type="file" id="import" accept=".json" class="hide"></label>
+        <button id="wipe" class="danger">Delete all my data</button>
+      </div>
+      <p><a href="https://github.com/alamdilshad87/FillerExtension/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy policy</a></p>
+    </section>
+  </div>
+
+  <div id="saved" role="status"></div>
+
+  <dialog id="welcome" aria-labelledby="welcomeTitle">
+    <div class="brand"><img src="../icons/logo.svg" alt="">Bharo</div>
+    <div class="in">
+      <h1 id="welcomeTitle">Read this before you fill anything in</h1>
+      <dl>
+        <dt>What Bharo keeps</dt>
+        <dd>What you type on the next page: name, contact details, address, work, education and answers. Gender, date of birth, race, disability and PAN are sensitive, and every one of them is optional.</dd>
+        <dt>Where it is kept</dt>
+        <dd>In this browser, on this computer. There is no account and no server, so the makers of Bharo never see it.</dd>
+        <dt>When it is used</dt>
+        <dd>Only when you tell Bharo to fill, save answers or draft on a page. Filled details go into that website's form, so that website can see them. Bharo never submits.</dd>
+      </dl>
+      <div class="row"><button id="agree" class="primary">I agree, start my profile</button><button id="decline">Not now</button></div>
     </div>
-  </header>
-  <p class="note">Everything is stored only in this browser. Fill it once; Filler uses it on every job site. Changes save automatically.</p>
-
-  <div id="missing" class="card" hidden></div>
-
-  <main id="form"></main>
-
-  <section class="card">
-    <h2>Work experience <small>(most recent first)</small></h2>
-    <div id="work"></div>
-    <button class="add" data-list="work">+ Add job</button>
-  </section>
-
-  <section class="card">
-    <h2>Education <small>(highest first)</small></h2>
-    <div id="education"></div>
-    <button class="add" data-list="education">+ Add education</button>
-  </section>
-
-  <section class="card">
-    <h2>Projects <small>(best first: forms get the first few)</small></h2>
-    <div id="projects"></div>
-    <button class="add" data-list="projects">+ Add project</button>
-  </section>
-
-  <section class="card">
-    <h2>Honours and awards</h2>
-    <div id="awards"></div>
-    <button class="add" data-list="awards">+ Add award</button>
-  </section>
-
-  <section class="card">
-    <h2>Resume</h2>
-    <p id="resumeName" class="muted">No resume uploaded.</p>
-    <input type="file" id="resume" accept=".pdf,.doc,.docx">
-    <button id="resumeRemove">Remove</button>
-  </section>
-
-  <section class="card">
-    <h2>Answer bank <small>(custom questions; reused when the question matches)</small></h2>
-    <div id="answers"></div>
-    <button class="add" data-list="answers">+ Add answer</button>
-  </section>
+  </dialog>
 
   <script src="../shared/starter.js"></script>
   <script src="profile.js"></script>

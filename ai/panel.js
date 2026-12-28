@@ -1,4 +1,4 @@
-// Drafts long answers with Chrome's built-in AI (Gemini Nano). Nothing leaves this PC.
+// Drafts long answers with Chrome's built-in AI (Gemini Nano). Nothing leaves this computer.
 const $ = (id) => document.getElementById(id);
 const LANG = { expectedInputs: [{ type: 'text', languages: ['en'] }], expectedOutputs: [{ type: 'text', languages: ['en'] }] };
 const SCHEMA = {
@@ -43,7 +43,7 @@ async function refresh() {
     available: 'AI is ready.',
     downloadable: 'AI needs a one-time download of several GB. Use Wi-Fi without a data limit.',
     downloading: 'The AI model is downloading. Click below to see progress.',
-    unavailable: 'Chrome says this PC cannot run the AI right now. Free up space on C: until at least 22 GB is free, restart Chrome, then open this panel again.',
+    unavailable: 'Chrome cannot run its AI on this computer right now. It needs at least 22 GB of free disk space, and 16 GB of memory or a graphics card with more than 4 GB. Everything else in Bharo works without it.',
     missing: 'This browser has no built-in AI. Use an up-to-date Google Chrome.',
   }[a] || `AI status: ${a}`);
   return a;
@@ -119,7 +119,7 @@ function card(q, tabId) {
     if ((await refresh()) !== 'available') { note.textContent = 'The AI is not ready yet. See the message at the top.'; return; }
     working = true;
     go.disabled = true;
-    note.textContent = 'Writing… this can take a few minutes on this PC.';
+    note.textContent = 'Writing… this can take a few minutes on slower computers.';
     try {
       const text = await draft(q);
       box.hidden = false;

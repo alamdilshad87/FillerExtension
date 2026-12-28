@@ -1,4 +1,4 @@
-// Filler background service worker.
+// Bharo background service worker.
 // Scripts are injected only when you ask (popup button / Alt+Shift+F), never on every page.
 
 importScripts('shared/starter.js'); // loadProfile()
@@ -24,6 +24,8 @@ async function inject(tabId) {
 }
 
 async function runInTab(tabId, cmd, arg = null, frameId = null) {
+  const { consent } = await chrome.storage.local.get('consent');
+  if (!consent) { chrome.runtime.openOptionsPage(); return { error: 'Set up your profile first.' }; }
   if (cmd === 'insert') { // scripts are already there from the 'questions' step
     const [r] = await chrome.scripting.executeScript({
       target: { tabId, frameIds: [frameId] },
@@ -51,7 +53,7 @@ async function runInTab(tabId, cmd, arg = null, frameId = null) {
     return { saved };
   }
 
-  const total = { ok: 0, check: 0, miss: 0, kept: 0 };
+  const total = { ok: 0, check: 0, miss: 0, kept: 0, why: [], blocked: [] };
   let error = null;
   for (const v of vals) {
     if (v.error) error = v.error;
@@ -59,9 +61,19 @@ async function runInTab(tabId, cmd, arg = null, frameId = null) {
     total.check += v.check || 0;
     total.miss += v.miss || 0;
     total.kept += v.kept || 0;
+    total.why.push(...(v.wrong || []), ...(v.why || []));
+    total.blocked.push(...(v.frames || []));
   }
+  total.blocked = await notAllowed(total.blocked);
   if (error && total.ok + total.check + total.miss === 0) return { error };
   return total;
+}
+
+// Forms embedded from another site (often Greenhouse or Lever) need the user's OK for that site.
+async function notAllowed(origins) {
+  const out = [];
+  for (const o of new Set(origins)) if (!(await chrome.permissions.contains({ origins: [`${o}/*`] }))) out.push(o);
+  return out;
 }
 
 const normQ = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -85,18 +97,40 @@ async function mergeAnswers(answers) {
   return n;
 }
 
+// Access to a page comes from clicking the icon on it (activeTab) and ends when the tab moves to another site.
+const friendly = (e) => {
+  const text = (e && e.message) || String(e);
+  return /cannot access|cannot be scripted|must request permission/i.test(text) ? 'Click the Bharo icon on this page first, then try again.' : text;
+};
+
+chrome.permissions.onAdded.addListener(async () => {
+  const { waitingTab } = await chrome.storage.session.get('waitingTab');
+  if (waitingTab == null) return;
+  await chrome.storage.session.remove('waitingTab');
+  runInTab(waitingTab, 'fill').catch(() => {});
+});
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg || !msg.cmd) return;
+  if (msg.cmd === 'fill-when-allowed') { chrome.storage.session.set({ waitingTab: msg.tabId }); return; }
   runInTab(msg.tabId, msg.cmd, msg.arg, msg.frameId)
     .then(sendResponse)
-    .catch((e) => sendResponse({ error: e.message || String(e) }));
+    .catch((e) => sendResponse({ error: friendly(e) }));
   return true; // async response
 });
 
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== 'fill-page') return;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (tab) runInTab(tab.id, 'fill').catch(() => {});
+  if (!tab) return;
+  const r = await runInTab(tab.id, 'fill').catch(() => null);
+  if (r && r.blocked && r.blocked.length) {
+    chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: (host) => window.FF.toast(`Part of this form comes from ${host}. Click the Bharo icon and press Fill to allow it.`, 15000),
+      args: [new URL(r.blocked[0]).host],
+    }).catch(() => {});
+  }
 });
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {

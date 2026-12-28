@@ -623,18 +623,14 @@
     const s = document.createElement('style');
     s.id = 'ff-style';
     s.textContent = `
-      [data-ff="ok"]{outline:2px solid #16a34a !important;outline-offset:1px !important;background-color:rgba(22,163,74,.06) !important}
-      [data-ff="check"]{outline:2px solid #eab308 !important;outline-offset:1px !important;background-color:rgba(234,179,8,.10) !important}
-      [data-ff="miss"]{outline:2px solid #dc2626 !important;outline-offset:1px !important;background-color:rgba(220,38,38,.06) !important}
-      #ff-toast{position:fixed;right:16px;bottom:16px;z-index:2147483647;background:#111827;color:#fff;font:13px/1.4 system-ui,sans-serif;
-        padding:10px 14px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);max-width:320px}
-      #ff-toast b{font-weight:600}
-      #ff-toast .g{color:#4ade80}#ff-toast .y{color:#facc15}#ff-toast .r{color:#f87171}`;
+      [data-ff="ok"]{outline:2px solid #16a34a !important;outline-offset:2px !important}
+      [data-ff="check"]{outline:2px dashed #d98a00 !important;outline-offset:2px !important;background-color:rgba(255,176,32,.12) !important}
+      [data-ff="miss"]{outline:3px solid #dc2646 !important;outline-offset:2px !important;background-color:rgba(220,38,70,.06) !important}`;
     (document.head || document.documentElement).appendChild(s);
   }
 
   // Marks are an attribute, not a class: sites rewrite their class names and would wipe them.
-  // Green and yellow stay when you run Filler again; red is worked out anew.
+  // Green and yellow stay when you run Bharo again; red is worked out anew.
   FF.clearMarks = () => document.querySelectorAll('[data-ff="miss"]').forEach((n) => n.removeAttribute('data-ff'));
 
   FF.mark = (el, status) => {
@@ -648,17 +644,106 @@
     target.setAttribute('data-ff', status);
   };
 
-  FF.toast = (html, ms = 7000) => {
-    ensureStyle();
-    let t = document.getElementById('ff-toast');
-    if (!t) {
-      t = document.createElement('div');
-      t.id = 'ff-toast';
-      document.body.appendChild(t);
+  const CARD_CSS = `
+    .card{box-sizing:border-box;width:300px;background:#fff;color:#2b2024;border:1px solid #cf5f7f;border-radius:3px;box-shadow:0 6px 22px rgba(90,20,45,.28);
+      font:15px/1.4 Bahnschrift,"DIN Next","Avenir Next",Roboto,"Noto Sans",sans-serif}
+    .top{display:flex;align-items:center;gap:8px;padding:7px 6px 7px 12px;background:#f8c9d5;font-weight:600;font-size:16px}
+    svg{width:20px;height:20px;flex:none}
+    button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:left}
+    button:focus-visible{outline:3px solid #1b2f9f;outline-offset:-1px}
+    .close{margin-left:auto;width:32px;height:28px;font-size:20px;line-height:1;text-align:center}
+    p{margin:0;padding:9px 12px}
+    .soft{color:#6b565d;font-size:13.5px}
+    .count{display:flex;align-items:center;gap:9px;width:100%;padding:7px 12px}
+    .count b{min-width:1em;font-weight:600}
+    .count span{color:#2b2024}
+    .count u{margin-left:auto;color:#1b2f9f;text-underline-offset:3px}
+    .count:hover{background:#fdeef2}
+    .count i{flex:none;box-sizing:border-box;width:15px;height:15px;border:2px solid;border-radius:50%}
+    .ok{color:#17693a}.check{color:#8a5200}.miss{color:#b3211a}
+    .ok i{background:currentColor}.check i{background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+    ul{margin:2px 0 0;padding:0 12px 4px 36px;list-style:none;font-size:13.5px;max-height:150px;overflow:auto}
+    li{padding:3px 0;overflow-wrap:anywhere}
+    .count+.soft,ul+.soft{border-top:1px solid #f0bccb;margin-top:6px}`;
+  const make = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const logo = () => {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 96 96');
+    for (const [tag, at] of [
+      ['path', { fill: '#1b2f9f', d: 'M17 12h36a21 21 0 0 1 14.500 36.200A22 22 0 0 1 58 84H17z' }],
+      ['circle', { cx: 50, cy: 32, r: 9, fill: '#fff' }],
+      ['circle', { cx: 54, cy: 63, r: 13, fill: '#fff' }],
+      ['circle', { cx: 54, cy: 63, r: 7.5, fill: '#1b2f9f' }],
+    ]) {
+      const n = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(at)) n.setAttribute(k, v);
+      svg.append(n);
     }
-    t.innerHTML = html;
-    clearTimeout(t._h);
-    t._h = setTimeout(() => t.remove(), ms);
+    return svg;
+  };
+
+  // The message card. It lives in a closed shadow root, so the site's styles cannot touch it and Bharo never fills it.
+  FF.card = (title, nodes, ms) => {
+    let host = document.getElementById('ff-toast');
+    if (!host || !host._root) {
+      if (host) host.remove();
+      host = make('div');
+      host.id = 'ff-toast';
+      host.style.cssText = 'all:initial;position:fixed;top:16px;right:16px;z-index:2147483647';
+      host._root = host.attachShadow({ mode: 'closed' });
+      document.body.appendChild(host);
+    }
+    const style = make('style', '', CARD_CSS);
+    const card = make('div', 'card');
+    card.setAttribute('role', 'status');
+    const top = make('div', 'top');
+    const close = make('button', 'close', '×');
+    close.setAttribute('aria-label', 'Close');
+    close.onclick = () => host.remove();
+    top.append(logo(), title, close);
+    card.append(top, ...nodes);
+    host._root.replaceChildren(style, card);
+    clearTimeout(host._h);
+    if (ms) host._h = setTimeout(() => host.remove(), ms);
+    return card;
+  };
+
+  FF.toast = (text, ms = 7000) => FF.card('Bharo', [make('p', '', text)], ms);
+
+  // Clicking a count walks through the boxes behind it.
+  const jump = (status) => {
+    let at = -1;
+    return () => {
+      const all = [...document.querySelectorAll(`[data-ff="${status}"]`)].filter(FF.isVisible);
+      if (!all.length) return;
+      at = (at + 1) % all.length;
+      all[at].scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      const box = all[at].matches('input, select, textarea, button') ? all[at] : all[at].querySelector('input, select, textarea, button');
+      if (box) box.focus({ preventScroll: true });
+    };
+  };
+
+  FF.resultCard = (s, where) => {
+    const nodes = [];
+    if (where) nodes.push(make('p', 'soft', where));
+    if (!s.ok && !s.check && s.kept) nodes.push(make('p', '', `${s.kept} boxes were already filled, so nothing was changed.`));
+    for (const [key, n, label] of [['ok', s.ok, 'filled'], ['check', s.check, 'filled, please check'], ['miss', s.miss, s.miss === 1 ? 'needs you' : 'need you']]) {
+      if (!n) continue;
+      const t = make('button', `count ${key}`);
+      t.append(make('i'), make('b', '', n), make('span', '', label));
+      if (key !== 'ok') t.append(make('u', '', 'Show'));
+      t.onclick = jump(key);
+      nodes.push(t);
+    }
+    const notes = [...s.wrong.map((w) => `Is this right? ${w}`), ...s.why];
+    if (notes.length) {
+      const ul = make('ul');
+      ul.append(...notes.map((w) => make('li', '', w)));
+      nodes.push(ul);
+    }
+    nodes.push(make('p', 'soft', 'Nothing was submitted. Read it through, then press Next yourself.'));
+    return FF.card('Bharo', nodes, s.check || s.miss || notes.length ? 60000 : 9000);
   };
 
   FF.isOurs = isOurs;

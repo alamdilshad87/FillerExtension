@@ -62,7 +62,7 @@ const valid = (v) => /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
 const commit = (n) => { if (valid(n.value)) state[n.dataset.k] = n.value; else n.value = state[n.dataset.k] || ''; };
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset && 'date' in e.target.dataset) commit(e.target); });
 document.addEventListener('blur', (e) => { const n = e.target; if (!n.dataset) return; if ('date' in n.dataset) commit(n); if (n.type === 'search' && 'free' in n.dataset) { n.value = ''; show(n, state[n.dataset.k]); } }, true);
-window.again = async () => { const a = JSON.stringify(state); const s = await FF.run('fill'); return { s, same: a === JSON.stringify(state), marks: document.querySelectorAll('[data-ff]').length, toast: document.getElementById('ff-toast').innerText }; };
+window.again = async () => { const a = JSON.stringify(state); const s = await FF.run('fill'); return { s, same: a === JSON.stringify(state), marks: document.querySelectorAll('[data-ff]').length, toast: document.getElementById('ff-toast')._root.querySelector('.card').innerText }; };
 const wait = location.search.includes('parsed'); // ?parsed = the site already read a resume: job under Work, one project
 if (wait) { const set = (k, v) => { const n = document.querySelector(`[data-k="${k}"]`); n.value = v; state[k] = v; };
   ['w', 'p'].forEach((k) => document.querySelector(`[data-add="${k}"]`).previousElementSibling.append(el(`<div>${forms[k]()}</div>`))); set('w.company', 'BridgeLabz Fellowship'); set('w.title', 'Software Engineer Trainee'); set('p.name', 'Keel'); }

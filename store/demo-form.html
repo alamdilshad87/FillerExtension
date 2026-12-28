@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Apply: Software Engineer, Northlight Labs</title>
+<style>
+  body{margin:0;font:15px/1.45 Georgia,"Times New Roman",serif;color:#20302b;background:#eef2ee}
+  .bar{background:#1f4a3d;color:#fff;padding:16px 56px;font-size:19px}
+  main{max-width:720px;margin:26px 0 60px 56px}
+  h1{font-size:30px;margin:0 0 4px}.at{margin:0 0 20px;color:#55655f}
+  form{background:#fff;padding:24px 28px;border-radius:6px;display:grid;grid-template-columns:1fr 1fr;gap:17px 22px}
+  label,fieldset{font:13.5px system-ui;display:block;border:0;padding:0;margin:0}
+  legend{padding:0;margin-bottom:8px}
+  input:not([type=radio]),select,textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border:1px solid #a9b8b1;border-radius:4px;font:14px system-ui;background:#fff;color:#111}
+  .w{grid-column:1/-1}fieldset label{display:inline;margin-right:18px}
+  form>button{background:#1f4a3d;color:#fff;border:0;border-radius:4px;padding:12px;font:600 15px system-ui}
+</style>
+<div class="bar">Northlight Labs</div>
+<main><h1>Software Engineer</h1><p class="at"><span>Location:</span> <span>Bengaluru, India</span></p>
+<form onsubmit="window.submitted=true;return false">
+  <label>First name *<input name="fn" required></label><label>Last name *<input name="ln" required></label>
+  <label>Email *<input name="em" type="email" required></label><label>Phone number *<input name="ph" type="tel" required></label>
+  <label>City *<input name="ct" required></label><label>Country *<select name="co" required><option value="">Select</option><option>Germany</option><option>India</option><option>United States</option></select></label>
+  <label>LinkedIn profile<input name="li"></label><label>GitHub<input name="gh"></label>
+  <label>Notice period *<select name="np" required><option value="">Select</option><option>Immediate</option><option>30 days</option><option>60 days</option></select></label>
+  <label>Expected salary (per year) *<input name="es" required></label>
+  <fieldset><legend>Will you need visa sponsorship? *</legend><label><input type="radio" name="vs" value="y" required> Yes</label><label><input type="radio" name="vs" value="n"> No</label></fieldset>
+  <fieldset><legend>Are you willing to relocate? *</legend><label><input type="radio" name="rl" value="y" required> Yes</label><label><input type="radio" name="rl" value="n"> No</label></fieldset>
+  <label class="w">Tell us about a project you are proud of *<textarea name="pj" rows="3" required></textarea></label>
+  <button>Submit application</button>
+</form></main></html>

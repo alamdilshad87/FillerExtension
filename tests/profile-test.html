@@ -11,8 +11,9 @@
   window.__store = store;
   fetch('/profile/profile.html').then((r) => r.text()).then((h) => {
     const d = new DOMParser().parseFromString(h, 'text/html');
+    document.head.append(...[...d.querySelectorAll('link[rel=stylesheet]')].map((l) => Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(l.getAttribute('href'), location.origin + '/profile/').href })));
     document.body.append(...[...d.body.children].filter((n) => n.tagName !== 'SCRIPT'));
-    for (const [t, p] of [['link', { rel: 'stylesheet', href: '/profile/profile.css' }], ['script', { src: '/shared/starter.js', async: false }], ['script', { src: '/profile/profile.js', async: false }]])
+    for (const [t, p] of [['script', { src: '/shared/starter.js', async: false }], ['script', { src: '/profile/profile.js', async: false }]])
       document.head.append(Object.assign(document.createElement(t), p));
   });
 </script>

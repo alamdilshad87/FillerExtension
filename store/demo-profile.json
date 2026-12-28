@@ -1,0 +1,12 @@
+{
+  "starterLoaded": true, "starterVersion": 2, "activePreset": "india",
+  "personal": { "firstName": "Aarav", "lastName": "Sharma", "email": "aarav.sharma@example.com", "phoneCode": "+91", "phone": "9000000000", "nationality": "Indian", "dob": "1999-08-15", "gender": "Male", "maritalStatus": "Single", "fatherName": "Rajesh Sharma" },
+  "address": { "line1": "14 Example Road", "city": "Pune", "state": "Maharashtra", "pincode": "411001", "country": "India" },
+  "permanent": { "line1": "14 Example Road", "city": "Pune", "state": "Maharashtra", "pincode": "411001", "country": "India" },
+  "links": { "linkedin": "https://www.linkedin.com/in/example", "github": "https://github.com/example" },
+  "india": { "totalExperience": "2", "noticePeriodDays": "30", "currentLocation": "Pune", "preferredLocations": "Pune, Bengaluru", "tenth": "91%", "twelfth": "88%" },
+  "presets": { "india": { "authorized": "yes", "sponsorship": "no", "relocate": "yes", "expectedSalary": "1400000" }, "abroad": { "authorized": "no", "sponsorship": "yes", "relocate": "yes", "expectedSalary": "60000" } },
+  "other": { "skills": "JavaScript, Python, SQL", "howHeard": "LinkedIn", "travel": "yes" },
+  "work": [{ "company": "Example Software", "title": "Junior Developer", "location": "Pune", "start": "2024-07", "end": "", "current": true, "description": "Built internal web tools." }],
+  "education": [{ "school": "Example Institute of Technology", "degree": "Bachelor of Technology", "field": "Computer Science", "start": "2020-08", "end": "2024-05", "grade": "8.4" }]
+}

@@ -1,25 +1,40 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
+  <title>Bharo</title>
+  <link rel="stylesheet" href="../shared/theme.css">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <h1>Filler <small id="version"></small></h1>
-  <label class="row">Applying for
-    <select id="preset">
-      <option value="india">India job</option>
-      <option value="abroad">Abroad job</option>
-    </select>
-  </label>
-  <button id="fill" class="primary">Fill this page <span class="kbd">Alt+Shift+F</span></button>
-  <button id="learn">Save my answers from this page</button>
-  <button id="ai">Draft long answers with AI</button>
-  <div id="status"></div>
-  <div class="legend">
-    <span class="g">●</span> filled &nbsp; <span class="y">●</span> please check &nbsp; <span class="r">●</span> fill yourself
-  </div>
-  <a href="#" id="edit">Edit my profile →</a>
+  <header>
+    <div class="brand"><img src="../icons/logo.svg" alt="">Bharo</div>
+    <button id="edit" class="text">My profile</button>
+  </header>
+
+  <section id="setup" hidden>
+    <h1>Write your details once. Bharo copies them into every job form.</h1>
+    <button id="start" class="primary big">Set up my profile</button>
+  </section>
+
+  <section id="ready" hidden>
+    <fieldset id="preset" class="pick">
+      <legend>Job location</legend>
+      <label><input type="radio" name="preset" value="india">India</label>
+      <label><input type="radio" name="preset" value="abroad">Abroad</label>
+    </fieldset>
+    <button id="fill" class="primary big"><span id="fillText">Fill this page</span><kbd id="key"></kbd></button>
+    <div id="status" role="status"></div>
+    <div id="frame" hidden><p id="frameText"></p><button id="allow">Allow and fill</button></div>
+    <button id="progress" class="text" hidden></button>
+    <div class="more">
+      <button id="learn" class="text">Save the answers I typed here</button>
+      <button id="ai" class="text">Draft long answers with AI</button>
+    </div>
+  </section>
+
+  <footer class="soft">You press Submit. Bharo never does.</footer>
+  <script src="../shared/starter.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
